@@ -10,6 +10,9 @@ spec:
   template:
     metadata:
       labels: {{- include "ha.labels" . | nindent 8 }}
+      annotations:
+        # changes when auth credentials change (set by the Release workflow) -> pods restart
+        checksum/auth: {{ .Values.authChecksum | default "" | quote }}
     spec:
       securityContext: { runAsNonRoot: true, runAsUser: 1000 }
       containers:
