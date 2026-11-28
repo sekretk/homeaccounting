@@ -17,9 +17,10 @@
     "db:generate": "npm run generate -w @homeaccounting/db",
     "db:migrate": "npm run migrate:deploy -w @homeaccounting/db",
     "db:migrate:dev": "npm run migrate:dev -w @homeaccounting/db",
-    "db:import": "npm run import -w @homeaccounting/db --",
     "user:password": "npm run user:password -w @homeaccounting/db --",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:seed:dev": "npm run seed:dev -w @homeaccounting/db --",
+    "dev:db": "docker compose up -d postgres"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

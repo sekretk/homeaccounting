@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
+import { CheckCircle2, ChevronRight, RotateCcw } from 'lucide-react';
 import { requireUser } from '@/auth';
+import { PageHeader } from '@/components/app-shell';
+import { SubmitButton } from '@/components/submit-button';
 import { TreeSelect } from '@/components/TreeSelect';
-import {
-  buildTree,
-  flatten,
-  indent,
-  subtreeIds,
-  validParent,
-} from '@/lib/tree';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { buildTree, flatten, subtreeIds, validParent } from '@/lib/tree';
+import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,90 +64,134 @@ async function toggleFinished(form: FormData) {
   revalidatePath('/projects');
 }
 
-export default async function ProjectsPage() {
+export default async function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ show?: string }>;
+}) {
   await requireUser();
+  const showFinished = (await searchParams).show === 'all';
   const projects = await prisma.project.findMany({
     include: { _count: { select: { expenses: true } } },
   });
   const roots = buildTree(projects);
+  const visible = flatten(roots).filter((p) => showFinished || !p.finishedAt);
+  const finishedCount = projects.filter((p) => p.finishedAt).length;
+
   return (
     <>
-      <h1>Projects</h1>
-      <form action={createProject} className="row card">
-        <input name="name" placeholder="Name" required />
-        <input name="description" placeholder="Description" />
-        <TreeSelect name="parentId" roots={roots} placeholder="No parent" />
-        <button type="submit">Create</button>
-      </form>
-      <div className="card scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th className="num">Count</th>
-              <th>Status</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {flatten(roots).map((p) => (
-              <tr key={p.id} className={p.finishedAt ? 'muted' : undefined}>
-                <td>
-                  <details>
-                    <summary>
-                      {indent(p.depth)}
-                      <b>{p.name}</b>
-                      {p.description && (
-                        <span className="muted"> — {p.description}</span>
-                      )}
-                    </summary>
-                    <form
-                      action={updateProject}
-                      className="row"
-                      style={{ marginTop: 8 }}
-                    >
-                      <input type="hidden" name="id" value={p.id} />
-                      <input name="name" defaultValue={p.name} required />
-                      <input
-                        name="description"
-                        defaultValue={p.description ?? ''}
-                        placeholder="Description"
-                      />
-                      <TreeSelect
-                        name="parentId"
-                        roots={roots}
-                        placeholder="No parent"
-                        defaultValue={p.parentId}
-                        exclude={subtreeIds(projects, p.id)}
-                      />
-                      <button type="submit">Save</button>
-                    </form>
-                  </details>
-                </td>
-                <td className="num">
-                  <Link href={`/reports/projects/${p.id}`}>
-                    {p._count.expenses}
-                  </Link>
-                </td>
-                <td>
-                  {p.finishedAt
-                    ? `finished ${p.finishedAt.toISOString().slice(0, 10)}`
-                    : 'active'}
-                </td>
-                <td>
-                  <form action={toggleFinished}>
-                    <input type="hidden" name="id" value={p.id} />
-                    <button type="submit">
-                      {p.finishedAt ? 'Reopen' : 'Finish'}
-                    </button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!projects.length && <p className="muted">No projects yet.</p>}
-      </div>
+      <PageHeader
+        title="Projects"
+        description={`${projects.length - finishedCount} active · ${finishedCount} finished`}
+        actions={
+          <Link
+            className="text-sm text-muted-foreground underline"
+            href={showFinished ? '/projects' : '/projects?show=all'}
+          >
+            {showFinished ? 'Hide finished' : 'Show finished'}
+          </Link>
+        }
+      />
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>New project</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            action={createProject}
+            className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
+          >
+            <Input name="name" placeholder="Name" required />
+            <Input name="description" placeholder="Description (optional)" />
+            <TreeSelect name="parentId" roots={roots} placeholder="Top level" />
+            <SubmitButton>Create</SubmitButton>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="gap-0 py-0">
+        {visible.map((p) => (
+          <details key={p.id} className="group border-b last:border-b-0">
+            <summary
+              className={cn(
+                'flex cursor-pointer list-none items-center gap-2 px-4 py-3 hover:bg-muted/50',
+                p.finishedAt && 'text-muted-foreground',
+              )}
+            >
+              <span style={{ width: p.depth * 20 }} className="shrink-0" />
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+              <span className={cn('truncate', p.depth === 0 && 'font-medium')}>
+                {p.name}
+              </span>
+              {p.description && (
+                <span className="hidden truncate text-sm text-muted-foreground md:inline">
+                  — {p.description}
+                </span>
+              )}
+              <span className="ml-auto flex shrink-0 items-center gap-2">
+                {p.finishedAt && <Badge variant="outline">finished</Badge>}
+                <Link
+                  href={`/reports/projects/${p.id}`}
+                  className="text-sm text-muted-foreground tabular-nums hover:underline"
+                  title="Expenses directly on this project"
+                >
+                  {p._count.expenses}
+                </Link>
+              </span>
+            </summary>
+            <div
+              className="flex flex-col gap-3 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center"
+              style={{ paddingLeft: 16 + p.depth * 20 }}
+            >
+              <form
+                action={updateProject}
+                className="grid flex-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
+              >
+                <input type="hidden" name="id" value={p.id} />
+                <Input
+                  name="name"
+                  defaultValue={p.name}
+                  required
+                  aria-label="Name"
+                />
+                <Input
+                  name="description"
+                  defaultValue={p.description ?? ''}
+                  placeholder="Description"
+                  aria-label="Description"
+                />
+                <TreeSelect
+                  name="parentId"
+                  roots={roots}
+                  placeholder="Top level"
+                  defaultValue={p.parentId}
+                  exclude={subtreeIds(projects, p.id)}
+                />
+                <SubmitButton size="sm" variant="secondary">
+                  Save
+                </SubmitButton>
+              </form>
+              <form action={toggleFinished}>
+                <input type="hidden" name="id" value={p.id} />
+                <SubmitButton size="sm" variant="outline">
+                  {p.finishedAt ? (
+                    <>
+                      <RotateCcw /> Reopen
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 /> Finish
+                    </>
+                  )}
+                </SubmitButton>
+              </form>
+            </div>
+          </details>
+        ))}
+        {!visible.length && (
+          <p className="p-6 text-sm text-muted-foreground">No projects yet.</p>
+        )}
+      </Card>
     </>
   );
 }

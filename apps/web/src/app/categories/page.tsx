@@ -1,14 +1,16 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
+import { ChevronRight } from 'lucide-react';
 import { requireUser } from '@/auth';
+import { PageHeader } from '@/components/app-shell';
+import { SubmitButton } from '@/components/submit-button';
 import { TreeSelect } from '@/components/TreeSelect';
-import {
-  buildTree,
-  flatten,
-  indent,
-  subtreeIds,
-  validParent,
-} from '@/lib/tree';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { buildTree, flatten, subtreeIds, validParent } from '@/lib/tree';
+import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,64 +54,85 @@ export default async function CategoriesPage() {
     include: { _count: { select: { expenses: true } } },
   });
   const roots = buildTree(categories);
+
   return (
     <>
-      <h1>Categories</h1>
-      <form action={createCategory} className="row card">
-        <input name="name" placeholder="Name" required />
-        <TreeSelect name="parentId" roots={roots} placeholder="No parent" />
-        <button type="submit">Create</button>
-      </form>
-      <div className="card scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Category</th>
-              <th className="num">Count</th>
-            </tr>
-          </thead>
-          <tbody>
-            {flatten(roots).map((c) => (
-              <tr key={c.id} className={c.archived ? 'muted' : undefined}>
-                <td>
-                  <details>
-                    <summary>
-                      {indent(c.depth)}
-                      {c.depth ? c.name : <b>{c.name}</b>}
-                      {c.archived && ' (archived)'}
-                    </summary>
-                    <form
-                      action={updateCategory}
-                      className="row"
-                      style={{ marginTop: 8 }}
-                    >
-                      <input type="hidden" name="id" value={c.id} />
-                      <input name="name" defaultValue={c.name} required />
-                      <TreeSelect
-                        name="parentId"
-                        roots={roots}
-                        placeholder="No parent"
-                        defaultValue={c.parentId}
-                        exclude={subtreeIds(categories, c.id)}
-                      />
-                      <label>
-                        <input
-                          type="checkbox"
-                          name="archived"
-                          defaultChecked={c.archived}
-                        />{' '}
-                        archived
-                      </label>
-                      <button type="submit">Save</button>
-                    </form>
-                  </details>
-                </td>
-                <td className="num">{c._count.expenses}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PageHeader
+        title="Categories"
+        description={`${categories.length} categories · group them by choosing a parent`}
+      />
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>New category</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            action={createCategory}
+            className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
+          >
+            <Input name="name" placeholder="Name" required />
+            <TreeSelect name="parentId" roots={roots} placeholder="Top level" />
+            <SubmitButton>Create</SubmitButton>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="gap-0 py-0">
+        {flatten(roots).map((c) => (
+          <details key={c.id} className="group border-b last:border-b-0">
+            <summary
+              className={cn(
+                'flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 hover:bg-muted/50',
+                c.archived && 'text-muted-foreground',
+              )}
+            >
+              <span style={{ width: c.depth * 20 }} className="shrink-0" />
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+              <span className={cn('truncate', c.depth === 0 && 'font-medium')}>
+                {c.name}
+              </span>
+              <span className="ml-auto flex shrink-0 items-center gap-2">
+                {c.archived && <Badge variant="outline">archived</Badge>}
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {c._count.expenses}
+                </span>
+              </span>
+            </summary>
+            <form
+              action={updateCategory}
+              className="grid gap-2 bg-muted/30 px-4 py-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center"
+              style={{ paddingLeft: 16 + c.depth * 20 }}
+            >
+              <input type="hidden" name="id" value={c.id} />
+              <Input
+                name="name"
+                defaultValue={c.name}
+                required
+                aria-label="Name"
+              />
+              <TreeSelect
+                name="parentId"
+                roots={roots}
+                placeholder="Top level"
+                defaultValue={c.parentId}
+                exclude={subtreeIds(categories, c.id)}
+              />
+              <Label className="flex items-center gap-2 text-sm font-normal">
+                <input
+                  type="checkbox"
+                  name="archived"
+                  defaultChecked={c.archived}
+                  className="size-4 accent-primary"
+                />{' '}
+                archived
+              </Label>
+              <SubmitButton size="sm" variant="secondary">
+                Save
+              </SubmitButton>
+            </form>
+          </details>
+        ))}
+      </Card>
     </>
   );
 }

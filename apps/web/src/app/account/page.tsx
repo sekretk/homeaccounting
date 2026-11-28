@@ -6,6 +6,19 @@ import {
   verifyPassword,
 } from '@homeaccounting/db/password';
 import { requireUser } from '@/auth';
+import { PageHeader } from '@/components/app-shell';
+import { SubmitButton } from '@/components/submit-button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,68 +64,96 @@ export default async function AccountPage({
     include: { accounts: { select: { provider: true } } },
   });
   const { m } = await searchParams;
+  const methods = [
+    ...user.accounts.map((a) => a.provider),
+    ...(user.passwordHash ? ['password'] : []),
+  ];
   return (
     <>
-      <h1>Account</h1>
-      <div className="card">
-        <p>
-          <b>{user.email}</b>
-        </p>
-        <p className="muted">
-          Sign-in methods:{' '}
-          {[
-            ...user.accounts.map((a) => a.provider),
-            ...(user.passwordHash ? ['password'] : []),
-          ].join(', ') || '—'}
-        </p>
+      <PageHeader title="Account" />
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{user.name ?? user.email}</CardTitle>
+            <CardDescription>{user.email}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Sign-in methods:</span>
+            {methods.length
+              ? methods.map((x) => (
+                  <Badge key={x} variant="secondary">
+                    {x}
+                  </Badge>
+                ))
+              : '—'}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {user.passwordHash ? 'Change password' : 'Set a password'}
+            </CardTitle>
+            <CardDescription>
+              Lets you sign in with email and password, besides Google/Yandex.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {m && (
+              <Alert
+                variant={m === 'saved' ? 'default' : 'destructive'}
+                className="mb-4"
+              >
+                <AlertDescription>{MESSAGES[m]}</AlertDescription>
+              </Alert>
+            )}
+            <form action={setPassword} className="grid gap-3">
+              <input
+                name="email"
+                type="email"
+                value={user.email ?? ''}
+                autoComplete="username"
+                readOnly
+                hidden
+              />
+              {user.passwordHash && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="current">Current password</Label>
+                  <Input
+                    id="current"
+                    name="current"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                  />
+                </div>
+              )}
+              <div className="grid gap-1.5">
+                <Label htmlFor="password">New password</Label>
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={MIN_PASSWORD_LENGTH}
+                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                  required
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="confirm">Repeat new password</Label>
+                <Input
+                  id="confirm"
+                  name="confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+              <SubmitButton>Save password</SubmitButton>
+            </form>
+          </CardContent>
+        </Card>
       </div>
-      <form
-        action={setPassword}
-        className="card"
-        style={{ display: 'grid', gap: 8, maxWidth: 360 }}
-      >
-        <h2 style={{ margin: 0 }}>
-          {user.passwordHash ? 'Change password' : 'Set a password'}
-        </h2>
-        {m && (
-          <p style={{ color: m === 'saved' ? 'var(--accent)' : 'crimson' }}>
-            {MESSAGES[m]}
-          </p>
-        )}
-        {user.passwordHash && (
-          <input
-            name="current"
-            type="password"
-            placeholder="Current password"
-            autoComplete="current-password"
-            required
-          />
-        )}
-        <input
-          name="email"
-          type="email"
-          value={user.email ?? ''}
-          autoComplete="username"
-          readOnly
-          hidden
-        />
-        <input
-          name="password"
-          type="password"
-          placeholder={`New password (min ${MIN_PASSWORD_LENGTH})`}
-          autoComplete="new-password"
-          minLength={MIN_PASSWORD_LENGTH}
-          required
-        />
-        <input
-          name="confirm"
-          type="password"
-          placeholder="Repeat new password"
-          autoComplete="new-password"
-          required
-        />
-        <button type="submit">Save password</button>
-      </form>
     </>
   );
 }
