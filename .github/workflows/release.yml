@@ -80,3 +80,36 @@ jobs:
           echo "### Released ${{ steps.version.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Image: \`ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- URL: https://homeaccounting.boysthings.top" >> "$GITHUB_STEP_SUMMARY"
+
+      # Same as the cv repo: optional Telegram message; skipped when the secrets are not set.
+      - name: Telegram notification
+        if: always()
+        env:
+          RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          RELEASE_CHANNEL: ${{ secrets.RELEASE_CHANNEL }}
+          STATUS: ${{ job.status }}
+          VERSION: ${{ steps.version.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: |
+          if [ -z "$RELEASE_BOT_TOKEN" ] || [ -z "$RELEASE_CHANNEL" ]; then
+            echo "Telegram secrets not configured - skipping"; exit 0
+          fi
+          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          SUBJECT=$(git log -1 --format=%s | esc)
+          if [ "$STATUS" = "success" ]; then
+            HEAD="✅ <b>Home Accounting ${VERSION}</b> deployed"
+            LINKS="🌐 <a href=\"https://homeaccounting.boysthings.top\">homeaccounting.boysthings.top</a>"
+          else
+            HEAD="❌ <b>Home Accounting ${VERSION}</b> release failed (${STATUS})"
+            LINKS="🔎 <a href=\"${RUN_URL}\">Workflow run</a> - helm rolled back, previous version keeps serving"
+          fi
+          TEXT="${HEAD}
+          📝 <a href=\"${COMMIT_URL}\">${GITHUB_SHA:0:7}</a> ${SUBJECT}
+          ${LINKS}"
+          curl -sf -X POST "https://api.telegram.org/bot${RELEASE_BOT_TOKEN}/sendMessage" \
+            --data-urlencode chat_id="${RELEASE_CHANNEL}" \
+            --data-urlencode parse_mode=HTML \
+            --data-urlencode disable_web_page_preview=true \
+            --data-urlencode text="$(printf '%s\n' "$TEXT" | sed 's/^ *//')" >/dev/null \
+            && echo "Telegram notification sent" || echo "::warning::Telegram notification failed"
