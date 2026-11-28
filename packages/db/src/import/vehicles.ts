@@ -68,11 +68,29 @@ export function vehiclesSql(vehicles: ImportVehicle[] | undefined): string {
         `ON CONFLICT (name) DO NOTHING;`,
     );
     const rows = v.incidents.filter(validIncident);
+    // incidents share the counterparties dictionary with expenses (ADR 0003)
+    const cps = [
+      ...new Map(
+        rows
+          .filter((r) => r.counterparty?.trim())
+          .map((r) => [
+            r.counterparty!.trim().toLowerCase(),
+            r.counterparty!.trim(),
+          ]),
+      ).values(),
+    ];
+    if (cps.length)
+      out.push(
+        `INSERT INTO counterparties (name)\nSELECT n FROM (VALUES ${cps.map((c) => `(${lit(c)})`).join(', ')}) AS x(n)\n` +
+          `WHERE NOT EXISTS (SELECT 1 FROM counterparties c WHERE lower(c.name) = lower(x.n))\nON CONFLICT (name) DO NOTHING;`,
+      );
     for (let i = 0; i < rows.length; i += 500) {
       const chunk = rows.slice(i, i + 500);
       out.push(
-        `INSERT INTO vehicle_incidents (vehicle_id, status, date, mileage, title, parts_cost, labor_cost, total, counterparty, comment, source_sheet, source_row)\n` +
-          `SELECT v.id, x.status, x.date::date, x.mileage, x.title, x.parts_cost, x.labor_cost, x.total, x.counterparty, x.comment, x.source_sheet, x.source_row\n` +
+        `INSERT INTO vehicle_incidents (vehicle_id, status, date, mileage, title, parts_cost, labor_cost, total, counterparty_id, comment, source_sheet, source_row)\n` +
+          `SELECT v.id, x.status, x.date::date, x.mileage, x.title, x.parts_cost, x.labor_cost, x.total,
+` +
+          `  (SELECT c.id FROM counterparties c WHERE lower(c.name) = lower(trim(x.counterparty)) ORDER BY c.id LIMIT 1), x.comment, x.source_sheet, x.source_row\n` +
           `FROM vehicles v, (VALUES\n  ${chunk
             .map(
               (r) =>
@@ -89,7 +107,18 @@ export function vehiclesSql(vehicles: ImportVehicle[] | undefined): string {
   return out.join('\n\n');
 }
 
-/** JSON path (browser upload, dev seed). Same semantics as vehiclesSql. */
+/** Shared counterparties: case-insensitive match, created when missing. */
+async function counterpartyId(name: string | null | undefined) {
+  const n = name?.trim();
+  if (!n) return null;
+  const found = await prisma.counterparty.findFirst({
+    where: { name: { equals: n, mode: 'insensitive' } },
+  });
+  return (found ?? (await prisma.counterparty.create({ data: { name: n } })))
+    .id;
+}
+
+/** JSON path (dev seed). Same semantics as vehiclesSql. */
 export async function stageVehicles(vehicles: ImportVehicle[] | undefined) {
   let incidents = 0;
   for (const v of vehicles ?? []) {
@@ -109,8 +138,9 @@ export async function stageVehicles(vehicles: ImportVehicle[] | undefined) {
           notes: v.notes ?? null,
         },
       }));
-    const res = await prisma.vehicleIncident.createMany({
-      data: v.incidents.filter(validIncident).map((i) => ({
+    const data = [];
+    for (const i of v.incidents.filter(validIncident))
+      data.push({
         vehicleId: vehicle.id,
         status: statusOf(i),
         date: i.date ? parseDate(i.date).date! : null,
@@ -119,11 +149,13 @@ export async function stageVehicles(vehicles: ImportVehicle[] | undefined) {
         partsCost: num(i.partsCost),
         laborCost: num(i.laborCost),
         total: num(i.total),
-        counterparty: i.counterparty ?? null,
+        counterpartyId: await counterpartyId(i.counterparty),
         comment: i.comment ?? null,
         sourceSheet: i.sourceSheet,
         sourceRow: i.sourceRow,
-      })),
+      });
+    const res = await prisma.vehicleIncident.createMany({
+      data,
       skipDuplicates: true,
     });
     incidents += res.count;

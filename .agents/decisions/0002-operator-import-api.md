@@ -29,7 +29,7 @@ How it is actually used:
    `Authorization: Bearer <IMPORT_API_KEY>` runs the script in **one transaction** (any error →
    rollback, nothing changes), then runs the normal row processing: valid rows become
    expenses/incomes, problem rows stay in the in-app review queue (mapping, edit, discard).
-   The browser JSON upload for signed-in users is unchanged.
+   There is no browser import (removed, [0004](0004-entry-ux-and-admin.md)): this operator path is the only one.
 3. **The API key lives only in the cluster.** Secret `homeaccounting-import` (key `IMPORT_API_KEY`),
    created/rotated with `scripts/import-key.sh` via kubectl; mounted into the pod by the chart as an
    optional `envFrom`. It is not in git, not in GitHub secrets, not synced by the release.

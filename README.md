@@ -33,7 +33,7 @@ never go into git (`*.xlsx` and `/data/` are ignored).
 `npm run data:convert` reads `Траты_Доходы.xlsx` (and `Auto.xlsx` for vehicles, if present) and writes to `data/`:
 
 - `import.sql` — dictionary + all rows staged for import (operator path below)
-- `import.json` — dictionary + rows valid against it (browser upload at **/import**)
+- `import.json` — dictionary + rows valid against it
 - `unsorted.json` — rows with problems and their `issues`, for manual handling
 
 **From a laptop with the deployer kubeconfig** (seldom; see `.agents/decisions/0002-operator-import-api.md`):
@@ -43,9 +43,9 @@ scripts/import-key.sh                     # once: API key into the cluster Secre
 scripts/prod-import.sh data/import.sql    # runs the SQL in one transaction through the app
 ```
 
-Valid rows become expenses/incomes; problem rows wait in the review queue at **/import**, where you
-map unknown names for all rows at once, edit or discard rows, or discard whole sheets.
-Re-running is safe: imported and discarded rows are never touched.
+Valid rows become expenses/incomes; problem rows stay staged in `import_rows` (no UI — imports are a
+rare manual procedure: fix them in `data/unsorted.json` or via SQL and re-run). Re-running is safe:
+imported and discarded rows are never touched.
 
 ## Login
 

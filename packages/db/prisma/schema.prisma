@@ -98,6 +98,8 @@ model Project {
   createdAt   DateTime  @default(now()) @map("created_at")
   /// null = active
   finishedAt  DateTime? @map("finished_at")
+  /// badge color, hex "#rrggbb"; generated on create (least-used palette color)
+  color       String?
   parent      Project?  @relation("ProjectTree", fields: [parentId], references: [id], onDelete: SetNull)
   children    Project[] @relation("ProjectTree")
   expenses    Expense[]
@@ -107,9 +109,11 @@ model Project {
 }
 
 model Counterparty {
-  id       Int       @id @default(autoincrement())
-  name     String    @unique
-  expenses Expense[]
+  id        Int               @id @default(autoincrement())
+  name      String            @unique
+  archived  Boolean           @default(false)
+  expenses  Expense[]
+  incidents VehicleIncident[]
 
   @@map("counterparties")
 }
@@ -124,9 +128,12 @@ model Bank {
 }
 
 model IncomeSource {
-  id      Int      @id @default(autoincrement())
-  name    String   @unique
-  incomes Income[]
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  /// badge color, hex "#rrggbb"
+  color    String?
+  archived Boolean  @default(false)
+  incomes  Income[]
 
   @@map("income_sources")
 }
@@ -177,6 +184,8 @@ model Income {
   date        DateTime      @db.Date
   description String
   sourceId    Int?          @map("source_id")
+  /// RUB | USD | UZS. amount_rub always holds the ruble value (non-RUB: amount × rate).
+  currency    String        @default("RUB")
   amountRub   Decimal?      @map("amount_rub") @db.Decimal(14, 2)
   amountUsd   Decimal?      @map("amount_usd") @db.Decimal(14, 2)
   withheldUsd Decimal?      @map("withheld_usd") @db.Decimal(14, 2)
@@ -282,26 +291,27 @@ model Vehicle {
 /// A service event of a vehicle (repair, maintenance, insurance, accessory…). Its own costs come
 /// from the vehicle log; real household expenses can be linked to it (Expense.incidentId).
 model VehicleIncident {
-  id           Int       @id @default(autoincrement())
-  vehicleId    Int       @map("vehicle_id")
+  id             Int           @id @default(autoincrement())
+  vehicleId      Int           @map("vehicle_id")
   /// done | planned (open problem / to-do; may have no date yet)
-  status       String    @default("done")
+  status         String        @default("done")
   /// null for planned incidents without a date
-  date         DateTime? @db.Date
-  mileage      Int?
-  title        String
-  partsCost    Decimal?  @map("parts_cost") @db.Decimal(14, 2)
-  laborCost    Decimal?  @map("labor_cost") @db.Decimal(14, 2)
+  date           DateTime?     @db.Date
+  mileage        Int?
+  title          String
+  partsCost      Decimal?      @map("parts_cost") @db.Decimal(14, 2)
+  laborCost      Decimal?      @map("labor_cost") @db.Decimal(14, 2)
   /// as in the log; may differ from parts + labor
-  total        Decimal?  @db.Decimal(14, 2)
-  counterparty String?
-  comment      String?
+  total          Decimal?      @db.Decimal(14, 2)
+  counterpartyId Int?          @map("counterparty_id")
+  comment        String?
   /// origin in Auto.xlsx — makes re-imports idempotent
-  sourceSheet  String?   @map("source_sheet")
-  sourceRow    Int?      @map("source_row")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  vehicle      Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  expenses     Expense[]
+  sourceSheet    String?       @map("source_sheet")
+  sourceRow      Int?          @map("source_row")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  vehicle        Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
+  expenses       Expense[]
 
   @@unique([sourceSheet, sourceRow])
   @@index([vehicleId, date])

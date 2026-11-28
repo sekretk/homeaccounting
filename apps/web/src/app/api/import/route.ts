@@ -1,11 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import {
-  readImportFile,
-  runSqlImport,
-  stageImport,
-} from '@homeaccounting/db/import';
-import { auth, isAllowed } from '@/auth';
+import { runSqlImport } from '@homeaccounting/db/import';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -36,9 +31,9 @@ function operatorKey(req: Request): boolean {
 }
 
 /**
- * - Operator (API key): body is a plain SQL script (Content-Type: application/sql), e.g.
- *   data/import.sql from `npm run data:convert`; run in one transaction, then staged rows are processed.
- * - Signed-in user (browser): multipart upload of an import JSON file; redirects back to /import.
+ * Operator-only import (ADR 0002): body is a plain SQL script (Content-Type: application/sql), e.g.
+ * data/import.sql from `npm run data:convert`; run in one transaction, then staged rows are processed.
+ * There is no browser import — it is a rare, manual procedure (scripts/prod-import.sh).
  */
 export async function POST(req: Request) {
   if (operatorKey(req)) {
@@ -67,43 +62,5 @@ export async function POST(req: Request) {
       );
     }
   }
-  return uploadJson(req);
-}
-
-/** Browser upload of an import JSON file (multipart field "file"). */
-async function uploadJson(req: Request) {
-  const session = await auth();
-  if (!session?.user?.id || !isAllowed(session.user.email))
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-
-  const reply = (q: Record<string, string | number>) =>
-    NextResponse.redirect(
-      new URL(
-        `/import?${new URLSearchParams(q as Record<string, string>)}`,
-        req.url,
-      ),
-      303,
-    );
-
-  const form = await req.formData();
-  const file = form.get('file');
-  if (!(file instanceof File) || file.size === 0)
-    return reply({ error: 'Choose a .json import file first' });
-  if (file.size > MAX_BYTES)
-    return reply({ error: 'File is larger than 50 MB' });
-
-  try {
-    const r = await stageImport(readImportFile(JSON.parse(await file.text())));
-    console.log(`import (user upload): ${JSON.stringify(r)}`);
-    return reply({
-      uploaded: 1,
-      staged: r.staged,
-      imported: r.imported,
-      pending: r.pending,
-      kept: r.skippedDone,
-    });
-  } catch (e) {
-    console.error('import failed', e);
-    return reply({ error: `Could not read the file: ${(e as Error).message}` });
-  }
+  return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 }

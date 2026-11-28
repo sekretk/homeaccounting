@@ -6,13 +6,11 @@ import { useState, type ReactNode } from 'react';
 import {
   BarChart3,
   Car,
-  FileSpreadsheet,
-  FolderTree,
   LayoutDashboard,
   LogOut,
   Menu,
   Receipt,
-  Tags,
+  Settings,
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -29,10 +27,8 @@ const NAV = [
   { href: '/expenses', label: 'Expenses', icon: Receipt },
   { href: '/incomes', label: 'Incomes', icon: Wallet },
   { href: '/reports', label: 'Reports', icon: BarChart3 },
-  { href: '/vehicles', label: 'Vehicles', icon: Car },
-  { href: '/projects', label: 'Projects', icon: FolderTree },
-  { href: '/categories', label: 'Categories', icon: Tags },
-  { href: '/import', label: 'Import', icon: FileSpreadsheet },
+  { href: '/garage', label: 'Garage', icon: Car },
+  { href: '/admin', label: 'Admin', icon: Settings },
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {

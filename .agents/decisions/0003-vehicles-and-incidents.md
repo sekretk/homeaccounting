@@ -1,6 +1,6 @@
 # 0003 — Vehicles, incidents and their link to expenses
 
-- **Status:** Accepted
+- **Status:** Accepted — amended 2026-11-28 by [0004](0004-entry-ux-and-admin.md): shown as **Garage** with **service records** / **to-dos** (DB names unchanged); record counterparties use the shared `counterparties` dictionary
 - **Date:** 2026-11-28
 - **Related:** [0001](0001-seed-and-import-data.md), [0002](0002-operator-import-api.md)
 

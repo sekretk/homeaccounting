@@ -11,6 +11,7 @@ Context for coding agents (and humans) working in this repo. Read this before ch
 | `helm/homeaccounting` | k3s chart; migrations run as a pre-upgrade hook Job |
 | `.github/workflows` | `pr-check.yml` (checks + auto-merge), `release.yml` (deploy on push to main) |
 | `.agents/decisions` | Decision records — **why** things are the way they are |
+| `.claude/skills` | Project skills, e.g. `configure-expense-list` (page size, suggestion windows) |
 
 ## Ground rules
 
@@ -35,3 +36,4 @@ supersede it with a new one and link both ways.
 | [0001](decisions/0001-seed-and-import-data.md) | Seed and import data: synthetic dev seed in git, real data as uncommitted JSON uploaded in the app | Accepted |
 | [0002](decisions/0002-operator-import-api.md) | Operator import: plain SQL through the app, API key set with kubectl, loopback (port-forward) only | Accepted |
 | [0003](decisions/0003-vehicles-and-incidents.md) | Vehicles: separate service log, one incident per row (planned = undated), expenses linked to incidents by hand | Accepted |
+| [0004](decisions/0004-entry-ux-and-admin.md) | Entry UX: chunked lists, frequency-ranked pickers over existing entries only, all fields required; Admin for all dictionaries; income currency | Accepted |
