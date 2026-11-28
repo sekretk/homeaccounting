@@ -34,20 +34,20 @@ export default async function Dashboard({
     <>
       <form className="row card">
         <label>
-          Месяц <input type="month" name="month" defaultValue={key} />
+          Month <input type="month" name="month" defaultValue={key} />
         </label>
-        <button type="submit">Показать</button>
+        <button type="submit">Show</button>
       </form>
       <div className="card">
         <p>
-          Траты (с учётом коэффициента): <b>{rub(total)}</b> · Доходы:{' '}
+          Expenses (coefficient-adjusted): <b>{rub(total)}</b> · Incomes:{' '}
           <b>{rub(incomes._sum.amountRub)}</b>
         </p>
         <table>
           <thead>
             <tr>
-              <th>Категория</th>
-              <th className="num">Сумма</th>
+              <th>Category</th>
+              <th className="num">Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -61,7 +61,7 @@ export default async function Dashboard({
         </table>
         {!rows.length && (
           <p className="muted">
-            Нет трат за месяц. <Link href="/expenses">Добавить</Link>
+            No expenses this month. <Link href="/expenses">Add</Link>
           </p>
         )}
       </div>

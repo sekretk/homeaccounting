@@ -4,10 +4,10 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Домашняя бухгалтерия',
-    short_name: 'Бухгалтерия',
-    description: 'Траты, доходы и проекты семьи',
-    lang: 'ru',
+    name: 'Home Accounting',
+    short_name: 'Accounting',
+    description: 'Household expenses, incomes and projects',
+    lang: 'en',
     start_url: '/',
     scope: '/',
     display: 'standalone',
@@ -35,8 +35,8 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
-      { name: 'Добавить трату', url: '/expenses' },
-      { name: 'Отчёт по проектам', url: '/reports' },
+      { name: 'Add expense', url: '/expenses' },
+      { name: 'Project report', url: '/reports' },
     ],
   };
 }

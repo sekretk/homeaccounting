@@ -34,7 +34,7 @@ async function updateCategory(form: FormData) {
     select: { id: true, name: true, parentId: true },
   });
   if (!validParent(all, id, parentId))
-    throw new Error('Нельзя сделать категорию потомком самой себя');
+    throw new Error('A category cannot be its own descendant');
   await prisma.category.update({
     where: { id },
     data: {
@@ -54,18 +54,18 @@ export default async function CategoriesPage() {
   const roots = buildTree(categories);
   return (
     <>
-      <h1>Категории</h1>
+      <h1>Categories</h1>
       <form action={createCategory} className="row card">
-        <input name="name" placeholder="Название" required />
-        <TreeSelect name="parentId" roots={roots} placeholder="Без родителя" />
-        <button type="submit">Создать</button>
+        <input name="name" placeholder="Name" required />
+        <TreeSelect name="parentId" roots={roots} placeholder="No parent" />
+        <button type="submit">Create</button>
       </form>
       <div className="card scroll">
         <table>
           <thead>
             <tr>
-              <th>Категория</th>
-              <th className="num">Трат</th>
+              <th>Category</th>
+              <th className="num">Count</th>
             </tr>
           </thead>
           <tbody>
@@ -76,7 +76,7 @@ export default async function CategoriesPage() {
                     <summary>
                       {indent(c.depth)}
                       {c.depth ? c.name : <b>{c.name}</b>}
-                      {c.archived && ' (в архиве)'}
+                      {c.archived && ' (archived)'}
                     </summary>
                     <form
                       action={updateCategory}
@@ -88,7 +88,7 @@ export default async function CategoriesPage() {
                       <TreeSelect
                         name="parentId"
                         roots={roots}
-                        placeholder="Без родителя"
+                        placeholder="No parent"
                         defaultValue={c.parentId}
                         exclude={subtreeIds(categories, c.id)}
                       />
@@ -98,9 +98,9 @@ export default async function CategoriesPage() {
                           name="archived"
                           defaultChecked={c.archived}
                         />{' '}
-                        в архиве
+                        archived
                       </label>
-                      <button type="submit">Сохранить</button>
+                      <button type="submit">Save</button>
                     </form>
                   </details>
                 </td>

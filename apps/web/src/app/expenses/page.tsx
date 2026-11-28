@@ -76,27 +76,27 @@ export default async function ExpensesPage({
     <>
       <form action={addExpense} className="row card">
         <input type="date" name="date" defaultValue={today()} required />
-        <input name="description" placeholder="Описание" required />
+        <input name="description" placeholder="Description" required />
         <input
           name="amount"
           type="number"
           step="0.01"
-          placeholder="Сумма"
+          placeholder="Amount"
           required
         />
         <TreeSelect
           name="categoryId"
           roots={buildTree(categories)}
-          placeholder="Категория"
+          placeholder="Category"
         />
-        <input name="counterparty" placeholder="Контрагент" list="cp" />
+        <input name="counterparty" placeholder="Counterparty" list="cp" />
         <datalist id="cp">
           {counterparties.map((c) => (
             <option key={c.id} value={c.name} />
           ))}
         </datalist>
         <select name="bankId">
-          <option value="">Банк</option>
+          <option value="">Bank</option>
           {banks.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
@@ -106,7 +106,7 @@ export default async function ExpensesPage({
         <TreeSelect
           name="projectId"
           roots={buildTree(projects)}
-          placeholder="Проект"
+          placeholder="Project"
         />
         <input
           name="coefficient"
@@ -116,28 +116,28 @@ export default async function ExpensesPage({
           max="1"
           defaultValue="1"
           style={{ width: 80 }}
-          title="Коэффициент"
+          title="Coefficient"
         />
-        <button type="submit">Добавить</button>
+        <button type="submit">Add</button>
       </form>
       <form className="row card">
         <label>
-          Месяц <input type="month" name="month" defaultValue={key} />
+          Month <input type="month" name="month" defaultValue={key} />
         </label>
-        <button type="submit">Показать</button>
+        <button type="submit">Show</button>
       </form>
       <div className="card scroll">
         <table>
           <thead>
             <tr>
-              <th>Дата</th>
-              <th>Описание</th>
-              <th className="num">Сумма</th>
-              <th>Категория</th>
-              <th>Контрагент</th>
-              <th>Банк</th>
-              <th className="num">К-нт</th>
-              <th>Проект</th>
+              <th>Date</th>
+              <th>Description</th>
+              <th className="num">Amount</th>
+              <th>Category</th>
+              <th>Counterparty</th>
+              <th>Bank</th>
+              <th className="num">Coef.</th>
+              <th>Project</th>
               <th />
             </tr>
           </thead>
@@ -155,7 +155,7 @@ export default async function ExpensesPage({
                 <td>
                   <form action={deleteExpense}>
                     <input type="hidden" name="id" value={e.id} />
-                    <button type="submit" title="Удалить">
+                    <button type="submit" title="Delete">
                       ×
                     </button>
                   </form>

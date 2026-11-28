@@ -41,7 +41,7 @@ export default async function ProjectReport({
   return (
     <>
       <p>
-        <Link href="/reports">← Все проекты</Link>
+        <Link href="/reports">← All projects</Link>
         {project.parent && (
           <>
             {' · '}
@@ -53,16 +53,16 @@ export default async function ProjectReport({
       </p>
       <h1>
         {project.name}{' '}
-        {project.finishedAt && <span className="muted">(завершён)</span>}
+        {project.finishedAt && <span className="muted">(finished)</span>}
       </h1>
       {project.description && <p className="muted">{project.description}</p>}
       <div className="card">
         <p>
-          Итого: <b>{rub(total)}</b> · {expenses.length} трат
+          Total: <b>{rub(total)}</b> · {expenses.length} expenses
           {ids.length > 1 && (
             <span className="muted">
               {' '}
-              · включая {ids.length - 1} подпроект(ов)
+              · including {ids.length - 1} sub-project(s)
             </span>
           )}
         </p>
@@ -83,12 +83,12 @@ export default async function ProjectReport({
         <table>
           <thead>
             <tr>
-              <th>Дата</th>
-              <th>Описание</th>
-              <th className="num">Сумма</th>
-              <th>Категория</th>
-              <th>Контрагент</th>
-              {ids.length > 1 && <th>Подпроект</th>}
+              <th>Date</th>
+              <th>Description</th>
+              <th className="num">Amount</th>
+              <th>Category</th>
+              <th>Counterparty</th>
+              {ids.length > 1 && <th>Sub-project</th>}
             </tr>
           </thead>
           <tbody>

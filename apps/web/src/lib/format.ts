@@ -1,5 +1,5 @@
 export const rub = (v: unknown) =>
-  new Intl.NumberFormat('ru-RU', {
+  new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'RUB',
     maximumFractionDigits: 0,

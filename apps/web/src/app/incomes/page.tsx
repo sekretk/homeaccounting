@@ -48,9 +48,9 @@ export default async function IncomesPage({
     <>
       <form action={addIncome} className="row card">
         <input type="date" name="date" defaultValue={today()} required />
-        <input name="description" placeholder="Описание" required />
+        <input name="description" placeholder="Description" required />
         <select name="sourceId">
-          <option value="">Источник</option>
+          <option value="">Source</option>
           {sources.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -61,15 +61,15 @@ export default async function IncomesPage({
           name="amountRub"
           type="number"
           step="0.01"
-          placeholder="Сумма, ₽"
+          placeholder="Amount, ₽"
         />
         <input name="amountUsd" type="number" step="0.01" placeholder="USD" />
-        <input name="comment" placeholder="Комментарий" />
-        <button type="submit">Добавить</button>
+        <input name="comment" placeholder="Comment" />
+        <button type="submit">Add</button>
       </form>
       <form className="row card">
         <label>
-          Год{' '}
+          Year{' '}
           <input
             type="number"
             name="year"
@@ -77,21 +77,21 @@ export default async function IncomesPage({
             style={{ width: 90 }}
           />
         </label>
-        <button type="submit">Показать</button>
+        <button type="submit">Show</button>
       </form>
       <div className="card scroll">
         <p>
-          Итого за {year}: <b>{rub(total)}</b>
+          Total for {year}: <b>{rub(total)}</b>
         </p>
         <table>
           <thead>
             <tr>
-              <th>Дата</th>
-              <th>Описание</th>
-              <th>Источник</th>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Source</th>
               <th className="num">₽</th>
               <th className="num">USD</th>
-              <th>Налог оплачен</th>
+              <th>Tax paid</th>
             </tr>
           </thead>
           <tbody>
@@ -106,7 +106,7 @@ export default async function IncomesPage({
                 <td className="num">
                   {i.amountUsd != null ? Number(i.amountUsd) : ''}
                 </td>
-                <td>{i.taxPaid ? 'да' : ''}</td>
+                <td>{i.taxPaid ? 'yes' : ''}</td>
               </tr>
             ))}
           </tbody>
