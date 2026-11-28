@@ -10,6 +10,6 @@ const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
   transpilePackages: ['@homeaccounting/db'],
-  serverExternalPackages: ['pg', '@prisma/adapter-pg', 'exceljs'],
+  serverExternalPackages: ['pg', '@prisma/adapter-pg'],
 };
 export default config;

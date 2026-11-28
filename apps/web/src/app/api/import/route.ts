@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
-import { parseWorkbook, stageWorkbook } from '@homeaccounting/db/import';
+import { readImportFile, stageImport } from '@homeaccounting/db/import';
 import { auth, isAllowed } from '@/auth';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
 
-const MAX_BYTES = 20 * 1024 * 1024;
+const MAX_BYTES = 50 * 1024 * 1024;
 
-/** Upload of the household spreadsheet (multipart field "file"). Redirects back to /import. */
+/** Upload of an import JSON file (multipart field "file"), see `npm run data:convert`. Redirects back to /import. */
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id || !isAllowed(session.user.email))
@@ -25,13 +25,12 @@ export async function POST(req: Request) {
   const form = await req.formData();
   const file = form.get('file');
   if (!(file instanceof File) || file.size === 0)
-    return back({ error: 'Choose an .xlsx file first' });
+    return back({ error: 'Choose a .json import file first' });
   if (file.size > MAX_BYTES)
-    return back({ error: 'File is larger than 20 MB' });
+    return back({ error: 'File is larger than 50 MB' });
 
   try {
-    const wb = await parseWorkbook(Buffer.from(await file.arrayBuffer()));
-    const r = await stageWorkbook(wb);
+    const r = await stageImport(readImportFile(JSON.parse(await file.text())));
     return back({
       uploaded: 1,
       staged: r.staged,

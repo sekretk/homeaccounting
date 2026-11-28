@@ -128,11 +128,11 @@ export default async function LoginPage({
           </div>
           <form action={passwordLogin} className="grid gap-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email or username</Label>
               <Input
                 id="email"
                 name="email"
-                type="email"
+                type="text"
                 autoComplete="username"
                 required
               />

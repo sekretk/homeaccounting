@@ -1,32 +1,12 @@
 import ExcelJS from 'exceljs';
+import type { ImportDictionary, ImportRowInput } from './validate';
 
 /** Raw, un-validated row as found in the spreadsheet. Name fields are untouched text. */
-export type ParsedRow = {
-  kind: 'expense' | 'income';
-  sheet: string;
-  rowNumber: number;
-  date: string | null;
-  description: string | null;
-  amount: string | null;
-  coefficient: string | null;
-  category: string | null;
-  counterparty: string | null;
-  bank: string | null;
-  project: string | null;
-  tags: string | null;
-  source: string | null;
-  extra: Record<string, string | null> | null;
+export type ParsedRow = ImportRowInput & {
   raw: Record<string, string | null>;
 };
 
-export type ParsedDictionary = {
-  categories: string[];
-  tags: string[];
-  projects: { name: string; description: string | null }[];
-  counterparties: string[];
-  banks: string[];
-  sources: string[];
-};
+export type ParsedDictionary = ImportDictionary;
 
 export type ParsedWorkbook = {
   dictionary: ParsedDictionary;

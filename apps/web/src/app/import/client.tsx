@@ -33,7 +33,7 @@ export function UploadForm() {
       <Input
         type="file"
         name="file"
-        accept=".xlsx"
+        accept=".json,application/json"
         required
         className="max-w-xs"
         onChange={(e) => setName(e.target.files?.[0]?.name ?? '')}

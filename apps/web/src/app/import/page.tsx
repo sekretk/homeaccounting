@@ -523,7 +523,7 @@ export default async function ImportPage({
       <Datalists />
       <PageHeader
         title="Import"
-        description="Load Траты_Доходы.xlsx. Clean rows are imported right away; the rest wait here until you fix or discard them."
+        description="Upload import.json / unsorted.json made by npm run data:convert. Clean rows are imported right away; the rest wait here until you fix or discard them."
       />
 
       {sp.error && (
@@ -536,7 +536,7 @@ export default async function ImportPage({
       {sp.uploaded && (
         <Alert className="mb-4">
           <CheckCircle2 />
-          <AlertTitle>Spreadsheet loaded</AlertTitle>
+          <AlertTitle>File loaded</AlertTitle>
           <AlertDescription>
             {nf.format(Number(sp.staged))} new rows staged,{' '}
             {nf.format(Number(sp.imported))} imported,{' '}
@@ -550,7 +550,7 @@ export default async function ImportPage({
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>Upload spreadsheet</CardTitle>
+          <CardTitle>Upload import file</CardTitle>
           <CardDescription>
             Re-uploading is safe: rows already imported or discarded are kept as
             they are, the rest are refreshed.

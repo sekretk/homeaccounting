@@ -1,37 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { prisma, type Prisma } from '../index';
-import type { ParsedWorkbook } from './parse';
+import {
+  evaluateRow,
+  norm,
+  splitTags,
+  type ImportFile,
+  type NameKind,
+  type Resolve,
+} from './validate';
 
-/** Name fields that must resolve to a dictionary entity. */
-export const NAME_KINDS = [
-  'category',
-  'project',
-  'bank',
-  'counterparty',
-  'source',
-] as const;
-export type NameKind = (typeof NAME_KINDS)[number];
+export { NAME_KINDS, issueLabel, type NameKind } from './validate';
 
-/*
- * Issue codes stored in import_rows.issues:
- *   unknown:<kind>:<raw value>   name not in dictionary and not mapped
- *   missing:category | missing:amount | missing:date
- *   invalid:date | invalid:amount | invalid:coefficient | range:date
- *   layout:unknown               sheet layout not recognised (fill fields by hand or discard)
- */
-export const issueLabel = (code: string) => {
-  const [type, a, ...rest] = code.split(':');
-  const value = rest.join(':');
-  if (type === 'unknown') return `Unknown ${a} “${value}”`;
-  if (type === 'missing') return `Missing ${a}`;
-  if (type === 'invalid') return `Invalid ${a}`;
-  if (type === 'range')
-    return `${a[0].toUpperCase()}${a.slice(1)} out of range`;
-  if (type === 'layout') return 'Unrecognised sheet layout';
-  return code;
-};
-
-const norm = (s: string) => s.trim().toLowerCase();
 const CHUNK = 1000;
 
 function chunks<T>(list: T[], size = CHUNK): T[][] {
@@ -40,36 +19,8 @@ function chunks<T>(list: T[], size = CHUNK): T[][] {
   return out;
 }
 
-export function parseDate(s: string | null): { date?: Date; issue?: string } {
-  if (!s) return { issue: 'missing:date' };
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  let y: number, mo: number, d: number;
-  if (m) [y, mo, d] = [+m[1], +m[2], +m[3]];
-  else if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)))
-    [y, mo, d] = [+m[3], +m[2], +m[1]];
-  else return { issue: 'invalid:date' };
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  if (date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d)
-    return { issue: 'invalid:date' };
-  if (y < 2000 || y > new Date().getUTCFullYear() + 1)
-    return { issue: 'range:date' };
-  return { date };
-}
-
-export function parseNumber(
-  s: string | null | undefined,
-): number | null | undefined {
-  if (s == null || s === '') return null; // empty
-  const n = Number(String(s).replace(',', '.').replace(/\s/g, ''));
-  return Number.isFinite(n) ? n : undefined; // undefined = invalid
-}
-
-type Lookup = Record<NameKind, Map<string, number>>;
-
-async function loadLookup(): Promise<{
-  lookup: Lookup;
-  mappings: Map<string, number | null>;
-}> {
+/** Resolver against the DB: dictionary match → saved mapping → unknown (undefined). */
+async function dbResolver(): Promise<Resolve<number>> {
   const [categories, projects, banks, counterparties, sources, mappingRows] =
     await Promise.all([
       prisma.category.findMany({ select: { id: true, name: true } }),
@@ -81,59 +32,50 @@ async function loadLookup(): Promise<{
     ]);
   const m = (l: { id: number; name: string }[]) =>
     new Map(l.map((x) => [norm(x.name), x.id]));
-  return {
-    lookup: {
-      category: m(categories),
-      project: m(projects),
-      bank: m(banks),
-      counterparty: m(counterparties),
-      source: m(sources),
-    },
-    mappings: new Map(
-      mappingRows.map((r) => [`${r.kind}:${r.value}`, r.targetId]),
-    ),
+  const lookup: Record<NameKind, Map<string, number>> = {
+    category: m(categories),
+    project: m(projects),
+    bank: m(banks),
+    counterparty: m(counterparties),
+    source: m(sources),
   };
-}
-
-/** Resolve a raw name: dictionary match → mapping → issue. Empty stays empty. */
-function resolver(lookup: Lookup, mappings: Map<string, number | null>) {
-  return (
-    kind: NameKind,
-    raw: string | null,
-    issues: string[],
-  ): number | null => {
-    if (!raw || !raw.trim()) return null;
+  const mappings = new Map(
+    mappingRows.map((r) => [`${r.kind}:${r.value}`, r.targetId]),
+  );
+  return (kind, raw) => {
     const key = norm(raw);
     const direct = lookup[kind].get(key);
     if (direct != null) return direct;
-    const mapped = mappings.get(`${kind}:${key}`);
-    if (mapped !== undefined) return mapped;
-    issues.push(`unknown:${kind}:${raw.trim()}`);
-    return null;
+    return mappings.get(`${kind}:${key}`); // number | null (cleared) | undefined (unknown)
   };
 }
 
-/** Upload: refresh dictionaries from the sheet and (re)stage rows. Imported/discarded rows are kept. */
-export async function stageWorkbook(wb: ParsedWorkbook) {
-  const d = wb.dictionary;
-  const names = (l: string[]) => l.map((name) => ({ name }));
-  await prisma.$transaction([
-    prisma.category.createMany({
-      data: names(d.categories),
-      skipDuplicates: true,
-    }),
-    prisma.tag.createMany({ data: names(d.tags), skipDuplicates: true }),
-    prisma.counterparty.createMany({
-      data: names(d.counterparties),
-      skipDuplicates: true,
-    }),
-    prisma.bank.createMany({ data: names(d.banks), skipDuplicates: true }),
-    prisma.incomeSource.createMany({
-      data: names(d.sources),
-      skipDuplicates: true,
-    }),
-    prisma.project.createMany({ data: d.projects, skipDuplicates: true }),
-  ]);
+/** Upload: add the file's dictionary entries and (re)stage its rows. Imported/discarded rows are kept. */
+export async function stageImport(file: ImportFile) {
+  const d = file.dictionary;
+  if (d) {
+    const names = (l: string[] = []) => l.map((name) => ({ name }));
+    await prisma.$transaction([
+      prisma.category.createMany({
+        data: names(d.categories),
+        skipDuplicates: true,
+      }),
+      prisma.tag.createMany({ data: names(d.tags), skipDuplicates: true }),
+      prisma.counterparty.createMany({
+        data: names(d.counterparties),
+        skipDuplicates: true,
+      }),
+      prisma.bank.createMany({ data: names(d.banks), skipDuplicates: true }),
+      prisma.incomeSource.createMany({
+        data: names(d.sources),
+        skipDuplicates: true,
+      }),
+      prisma.project.createMany({
+        data: d.projects ?? [],
+        skipDuplicates: true,
+      }),
+    ]);
+  }
 
   const existing = await prisma.importRow.findMany({
     select: { id: true, sheet: true, rowNumber: true, status: true },
@@ -141,11 +83,27 @@ export async function stageWorkbook(wb: ParsedWorkbook) {
   const byKey = new Map(
     existing.map((r) => [`${r.sheet}\u0000${r.rowNumber}`, r]),
   );
-  const fresh = [];
-  const refresh = [];
-  for (const r of wb.rows) {
+  const fresh: Prisma.ImportRowCreateManyInput[] = [];
+  const refresh: { id: number; data: Prisma.ImportRowUpdateInput }[] = [];
+  for (const r of file.rows) {
+    const data = {
+      kind: r.kind,
+      sheet: r.sheet,
+      rowNumber: r.rowNumber,
+      date: r.date ?? null,
+      description: r.description ?? null,
+      amount: r.amount ?? null,
+      coefficient: r.coefficient ?? null,
+      category: r.category ?? null,
+      counterparty: r.counterparty ?? null,
+      bank: r.bank ?? null,
+      project: r.project ?? null,
+      tags: r.tags ?? null,
+      source: r.source ?? null,
+      extra: r.extra ?? undefined,
+      raw: r.raw ?? {},
+    };
     const e = byKey.get(`${r.sheet}\u0000${r.rowNumber}`);
-    const data = { ...r, extra: r.extra ?? undefined };
     if (!e) fresh.push(data);
     else if (e.status === 'pending') refresh.push({ id: e.id, data });
   }
@@ -161,14 +119,13 @@ export async function stageWorkbook(wb: ParsedWorkbook) {
     ...result,
     staged: fresh.length,
     refreshed: refresh.length,
-    skippedDone: wb.rows.length - fresh.length - refresh.length,
+    skippedDone: file.rows.length - fresh.length - refresh.length,
   };
 }
 
 /** Try to turn pending rows into expenses/incomes. Rows that still have issues stay pending. */
 export async function processPending(ids?: number[]) {
-  const { lookup, mappings } = await loadLookup();
-  const resolve = resolver(lookup, mappings);
+  const resolve = await dbResolver();
   const tagIds = new Map(
     (await prisma.tag.findMany()).map((t) => [norm(t.name), t.id]),
   );
@@ -188,13 +145,10 @@ export async function processPending(ids?: number[]) {
     if (!rows.length) break;
     cursor = rows[rows.length - 1].id;
 
-    // Auto-create free-form tags (tags are not part of the strict dictionary check).
+    // Tags are free-form: create missing ones instead of flagging them.
     const newTags = new Set<string>();
     for (const r of rows)
-      for (const t of (r.tags ?? '')
-        .split(/[,;]/)
-        .map((x) => x.trim())
-        .filter(Boolean))
+      for (const t of splitTags(r.tags))
         if (!tagIds.has(norm(t))) newTags.add(t);
     if (newTags.size) {
       await prisma.tag.createMany({
@@ -216,98 +170,26 @@ export async function processPending(ids?: number[]) {
     const failed: { id: number; issues: string[] }[] = [];
 
     for (const r of rows) {
-      const issues: string[] = [];
-      const extra = (r.extra ?? {}) as Record<string, string | null>;
-      if (extra.layout === 'unknown' && !r.date && !r.amount)
-        issues.push('layout:unknown');
-      const { date, issue: dateIssue } = parseDate(r.date);
-      if (dateIssue && !issues.includes('layout:unknown'))
-        issues.push(dateIssue);
-
-      if (r.kind === 'expense') {
-        const amount = parseNumber(r.amount);
-        if (amount === null && !issues.includes('layout:unknown'))
-          issues.push('missing:amount');
-        if (amount === undefined) issues.push('invalid:amount');
-        const coefficient = parseNumber(r.coefficient);
-        if (
-          coefficient === undefined ||
-          (coefficient != null && (coefficient < 0 || coefficient > 1))
-        )
-          issues.push('invalid:coefficient');
-        const categoryId = resolve('category', r.category, issues);
-        if (!r.category?.trim() && !issues.includes('layout:unknown'))
-          issues.push('missing:category');
-        const projectId = resolve('project', r.project, issues);
-        const bankId = resolve('bank', r.bank, issues);
-        const counterpartyId = resolve('counterparty', r.counterparty, issues);
-        if (issues.length) {
-          failed.push({ id: r.id, issues });
-          continue;
-        }
-        const id = randomUUID();
-        expenses.push({
-          id,
-          date: date!,
-          description: r.description ?? '',
-          amount: amount!,
-          coefficient: coefficient ?? 1,
-          categoryId,
-          projectId,
-          bankId,
-          counterpartyId,
-        });
-        for (const t of new Set(
-          (r.tags ?? '')
-            .split(/[,;]/)
-            .map((x) => norm(x))
-            .filter(Boolean),
-        ))
-          expenseTags.push({ expenseId: id, tagId: tagIds.get(t)! });
+      const res = evaluateRow(
+        {
+          ...r,
+          extra: r.extra as Record<string, string | null> | null,
+          raw: r.raw as Record<string, string | null>,
+        },
+        resolve,
+      );
+      if (!res.ok) {
+        failed.push({ id: r.id, issues: res.issues });
+        continue;
+      }
+      const id = randomUUID();
+      if (res.kind === 'expense') {
+        expenses.push({ id, ...res.expense });
+        for (const t of res.tags)
+          expenseTags.push({ expenseId: id, tagId: tagIds.get(norm(t))! });
         done.push({ id: r.id, expenseId: id, incomeId: null });
       } else {
-        const num = (s: string | null | undefined, field: string) => {
-          const n = parseNumber(s);
-          if (n === undefined) issues.push(`invalid:${field}`);
-          return n ?? null;
-        };
-        const amountRub = num(r.amount, 'amount');
-        const amountUsd = num(extra.usd, 'usd');
-        const amountUzs = num(extra.uzs, 'uzs');
-        if (
-          amountRub == null &&
-          amountUsd == null &&
-          amountUzs == null &&
-          !issues.some((i) => i.startsWith('invalid'))
-        )
-          issues.push('missing:amount');
-        const sourceId = resolve('source', r.source, issues);
-        const income = {
-          withheldUsd: num(extra.withheldUsd, 'withheld'),
-          rateUsdRub: num(extra.rateUsdRub, 'rate'),
-          rateUzsRub: num(extra.rateUzsRub, 'rate'),
-          taxRate: num(extra.taxRate, 'tax rate'),
-          taxDue: num(extra.taxDue, 'tax due'),
-        };
-        if (issues.length) {
-          failed.push({ id: r.id, issues: [...new Set(issues)] });
-          continue;
-        }
-        const id = randomUUID();
-        incomes.push({
-          id,
-          date: date!,
-          description: r.description ?? '',
-          sourceId,
-          amountRub,
-          amountUsd,
-          amountUzs,
-          ...income,
-          taxPaid: ['1', 'да', 'yes', 'true'].includes(
-            norm(extra.taxPaid ?? ''),
-          ),
-          comment: extra.comment ?? null,
-        });
+        incomes.push({ id, ...res.income });
         done.push({ id: r.id, expenseId: null, incomeId: id });
       }
     }
@@ -323,16 +205,16 @@ export async function processPending(ids?: number[]) {
         if (incomes.length) await tx.income.createMany({ data: incomes });
         if (done.length)
           await tx.$executeRaw`
-          UPDATE import_rows SET status = 'imported', issues = '{}', updated_at = now(),
-                 expense_id = v.eid, income_id = v.iid
-          FROM unnest(${done.map((d) => d.id)}::int[], ${done.map((d) => d.expenseId)}::text[],
-                      ${done.map((d) => d.incomeId)}::text[]) AS v(id, eid, iid)
-          WHERE import_rows.id = v.id`;
+            UPDATE import_rows SET status = 'imported', issues = '{}', updated_at = now(),
+                   expense_id = v.eid, income_id = v.iid
+            FROM unnest(${done.map((d) => d.id)}::int[], ${done.map((d) => d.expenseId)}::text[],
+                        ${done.map((d) => d.incomeId)}::text[]) AS v(id, eid, iid)
+            WHERE import_rows.id = v.id`;
         if (failed.length)
           await tx.$executeRaw`
-          UPDATE import_rows SET issues = ARRAY(SELECT jsonb_array_elements_text(v.iss)), updated_at = now()
-          FROM unnest(${failed.map((f) => f.id)}::int[], ${failed.map((f) => JSON.stringify(f.issues))}::jsonb[]) AS v(id, iss)
-          WHERE import_rows.id = v.id`;
+            UPDATE import_rows SET issues = ARRAY(SELECT jsonb_array_elements_text(v.iss)), updated_at = now()
+            FROM unnest(${failed.map((f) => f.id)}::int[], ${failed.map((f) => JSON.stringify(f.issues))}::jsonb[]) AS v(id, iss)
+            WHERE import_rows.id = v.id`;
       },
       { timeout: 60_000 },
     );
