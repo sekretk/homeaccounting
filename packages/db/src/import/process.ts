@@ -332,3 +332,24 @@ export async function importSummary() {
     })),
   };
 }
+
+/**
+ * Run an operator SQL script (decision 0002) in a single transaction, then process staged rows.
+ * Uses the simple query protocol so the script may contain many statements.
+ */
+export async function runSqlImport(sql: string) {
+  const { Client } = await import('pg');
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(sql);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    await client.end();
+  }
+  return processPending();
+}

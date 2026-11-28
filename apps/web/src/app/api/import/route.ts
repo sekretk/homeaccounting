@@ -1,6 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { readImportFile, stageImport } from '@homeaccounting/db/import';
+import {
+  readImportFile,
+  runSqlImport,
+  stageImport,
+} from '@homeaccounting/db/import';
 import { auth, isAllowed } from '@/auth';
 
 export const runtime = 'nodejs';
@@ -11,15 +15,16 @@ const MAX_BYTES = 50 * 1024 * 1024;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 /**
- * Operator access without a browser session (decision 0002): `Authorization: Bearer $IMPORT_TOKEN`,
- * accepted only for requests that reach the pod over loopback, i.e. `kubectl port-forward`.
+ * Operator access (decision 0002): `Authorization: Bearer $IMPORT_API_KEY`, where the key lives only
+ * in the cluster Secret `homeaccounting-import` (set with kubectl). Accepted only over loopback,
+ * i.e. `kubectl port-forward` to the pod:
  * - Next.js sets X-Forwarded-For to the socket address when it is absent (base-server), so a
  *   port-forwarded request arrives with X-Forwarded-For = 127.0.0.1 / ::1.
  * - Traffic through the public ingress carries Traefik's X-Real-Ip and an X-Forwarded-For of the
  *   real client; Traefik drops client-supplied forwarding headers (untrusted by default).
  */
-function operatorToken(req: Request): boolean {
-  const expected = process.env.IMPORT_TOKEN;
+function operatorKey(req: Request): boolean {
+  const expected = process.env.IMPORT_API_KEY;
   const header = req.headers.get('authorization') ?? '';
   if (!expected || expected.length < 32 || !header.startsWith('Bearer '))
     return false;
@@ -30,26 +35,55 @@ function operatorToken(req: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Upload of an import JSON file (multipart field "file"), see `npm run data:convert`. */
+/**
+ * - Operator (API key): body is a plain SQL script (Content-Type: application/sql), e.g.
+ *   data/import.sql from `npm run data:convert`; run in one transaction, then staged rows are processed.
+ * - Signed-in user (browser): multipart upload of an import JSON file; redirects back to /import.
+ */
 export async function POST(req: Request) {
-  const operator = operatorToken(req);
-  if (!operator) {
-    const session = await auth();
-    if (!session?.user?.id || !isAllowed(session.user.email))
-      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  if (operatorKey(req)) {
+    if (!(req.headers.get('content-type') ?? '').startsWith('application/sql'))
+      return NextResponse.json(
+        { error: 'Operator imports take Content-Type: application/sql' },
+        { status: 415 },
+      );
+    const sql = await req.text();
+    if (!sql.trim() || sql.length > MAX_BYTES)
+      return NextResponse.json(
+        { error: 'Empty or oversized SQL script' },
+        { status: 400 },
+      );
+    try {
+      const r = await runSqlImport(sql);
+      console.log(
+        `import (operator SQL, ${sql.length} bytes): ${JSON.stringify(r)}`,
+      );
+      return NextResponse.json({ ok: true, ...r });
+    } catch (e) {
+      console.error('operator SQL import failed (rolled back)', e);
+      return NextResponse.json(
+        { error: `SQL failed, nothing changed: ${(e as Error).message}` },
+        { status: 400 },
+      );
+    }
   }
+  return uploadJson(req);
+}
 
-  // Browser uploads are redirected back to the page; operator calls get JSON.
+/** Browser upload of an import JSON file (multipart field "file"). */
+async function uploadJson(req: Request) {
+  const session = await auth();
+  if (!session?.user?.id || !isAllowed(session.user.email))
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+
   const reply = (q: Record<string, string | number>) =>
-    operator
-      ? NextResponse.json(q, { status: q.error ? 400 : 200 })
-      : NextResponse.redirect(
-          new URL(
-            `/import?${new URLSearchParams(q as Record<string, string>)}`,
-            req.url,
-          ),
-          303,
-        );
+    NextResponse.redirect(
+      new URL(
+        `/import?${new URLSearchParams(q as Record<string, string>)}`,
+        req.url,
+      ),
+      303,
+    );
 
   const form = await req.formData();
   const file = form.get('file');
@@ -60,9 +94,7 @@ export async function POST(req: Request) {
 
   try {
     const r = await stageImport(readImportFile(JSON.parse(await file.text())));
-    console.log(
-      `import (${operator ? 'operator token' : 'user session'}): ${JSON.stringify(r)}`,
-    );
+    console.log(`import (user upload): ${JSON.stringify(r)}`);
     return reply({
       uploaded: 1,
       staged: r.staged,

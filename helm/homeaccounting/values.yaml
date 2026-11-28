@@ -9,6 +9,8 @@ host: homeaccounting.boysthings.top
 dbSecret: homeaccounting-db
 # Created manually: AUTH_SECRET, AUTH_GOOGLE_ID/SECRET, AUTH_YANDEX_ID/SECRET, ALLOWED_EMAILS
 authSecret: homeaccounting-auth
+# Operator import API key (decision 0002); created with scripts/import-key.sh, not by this chart.
+importSecret: homeaccounting-import
 # set by the Release workflow (hash of auth values) to restart pods when they change
 authChecksum: ""
 

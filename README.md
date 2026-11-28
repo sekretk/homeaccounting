@@ -30,17 +30,22 @@ Open http://localhost:3000 and sign in with **admin / admin** (dev only: `admin`
 The spreadsheet and anything derived from it hold personal data and the repo is **public**, so they
 never go into git (`*.xlsx` and `/data/` are ignored).
 
-1. Convert locally: `npm run data:convert` reads `Траты_Доходы.xlsx` and writes
-   - `data/import.json` — the dictionary plus every row valid against it
-   - `data/unsorted.json` — rows with problems, each with its `issues`, to sort out by hand
-2. Upload `data/import.json` at **/import** in the app. Upload `data/unsorted.json` too (now or after
-   editing it): its rows land in the review queue, where you can map unknown names for all rows at
-   once, edit or discard rows, or discard whole sheets.
+`npm run data:convert` reads `Траты_Доходы.xlsx` and writes to `data/`:
 
-Re-uploading is safe: rows already imported or discarded are left untouched.
+- `import.sql` — dictionary + all rows staged for import (operator path below)
+- `import.json` — dictionary + rows valid against it (browser upload at **/import**)
+- `unsorted.json` — rows with problems and their `issues`, for manual handling
 
-Without a browser: `scripts/prod-import.sh data/import.json data/unsorted.json` (port-forward + operator
-token, see `.agents/decisions/0002-operator-import-api.md`).
+**From a laptop with the deployer kubeconfig** (seldom; see `.agents/decisions/0002-operator-import-api.md`):
+
+```bash
+scripts/import-key.sh                     # once: API key into the cluster Secret (kubectl)
+scripts/prod-import.sh data/import.sql    # runs the SQL in one transaction through the app
+```
+
+Valid rows become expenses/incomes; problem rows wait in the review queue at **/import**, where you
+map unknown names for all rows at once, edit or discard rows, or discard whole sheets.
+Re-running is safe: imported and discarded rows are never touched.
 
 ## Login
 

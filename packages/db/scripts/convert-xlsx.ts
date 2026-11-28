@@ -4,14 +4,16 @@
  *   npm run data:convert                       # ./Траты_Доходы.xlsx → ./data/
  *   npm run data:convert -- file.xlsx out-dir
  *
- * Writes two files in the same format (upload either one at /import):
- *   import.json    dictionary + every row that is valid against the dictionary
- *   unsorted.json  rows with problems, each with its "issues" — fix them by hand (or map names
- *                  in the app after uploading) before/after importing
+ * Writes (all git-ignored, personal data):
+ *   import.sql     dictionary + ALL rows staged into import_rows — run with scripts/prod-import.sh
+ *                  (decision 0002); problem rows land in the in-app review queue
+ *   import.json    dictionary + every row valid against the dictionary (browser upload at /import)
+ *   unsorted.json  rows with problems, each with its "issues" — for manual handling
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseWorkbook } from '../src/import/xlsx.ts';
+import { toStagingSql } from '../src/import/sql.ts';
 import {
   evaluateRow,
   norm,
@@ -64,11 +66,18 @@ const file = (rows: ImportFile['rows']): ImportFile => ({
 await mkdir(outDir, { recursive: true });
 await writeFile(join(outDir, 'import.json'), JSON.stringify(file(ok), null, 1));
 await writeFile(
+  join(outDir, 'import.sql'),
+  toStagingSql(file([...ok, ...unsorted.map(({ issues, ...r }) => r)])),
+);
+await writeFile(
   join(outDir, 'unsorted.json'),
   JSON.stringify(file(unsorted), null, 1),
 );
 
 console.log(`read ${wb.rows.length} rows from ${wb.sheets.length} sheets`);
+console.log(
+  `→ ${join(outDir, 'import.sql')}: all ${wb.rows.length} rows (staged; problems go to review)`,
+);
 console.log(`→ ${join(outDir, 'import.json')}: ${ok.length} valid rows`);
 console.log(
   `→ ${join(outDir, 'unsorted.json')}: ${unsorted.length} rows with problems`,

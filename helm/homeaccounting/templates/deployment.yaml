@@ -26,6 +26,8 @@ spec:
           envFrom:
             - secretRef: { name: {{ .Values.dbSecret }} }
             - secretRef: { name: {{ .Values.authSecret }}, optional: true }
+            # IMPORT_API_KEY — set/rotated with scripts/import-key.sh (kubectl), never in git or GitHub
+            - secretRef: { name: {{ .Values.importSecret }}, optional: true }
           readinessProbe:
             httpGet: { path: /api/health, port: http }
             periodSeconds: 10
