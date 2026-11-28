@@ -1,0 +1,192 @@
+// Schema modelled on Траты_Доходы.xlsx:
+//  - monthly expense sheets: дата, описание, сумма, категория, контрагент, банк, коэффициент, проект
+//  - "Доходы": дата, описание, источник, сумма (р), USD, удержано USD, SUM, курсы, налог
+//  - "dictionary": категории, теги, проекты, контрагенты, банки, источники доходов
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Auth.js ----------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  accounts      Account[]
+  sessions      Session[]
+  expenses      Expense[]
+  incomes       Income[]
+
+  @@map("users")
+}
+
+model Account {
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ---------- Dictionaries ----------
+
+model Category {
+  id       Int        @id @default(autoincrement())
+  name     String     @unique
+  archived Boolean    @default(false)
+  parentId Int?       @map("parent_id")
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  expenses Expense[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Tag {
+  id       Int          @id @default(autoincrement())
+  name     String       @unique
+  expenses ExpenseTag[]
+
+  @@map("tags")
+}
+
+model Project {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  parentId    Int?      @map("parent_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  /// null = active
+  finishedAt  DateTime? @map("finished_at")
+  parent      Project?  @relation("ProjectTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Project[] @relation("ProjectTree")
+  expenses    Expense[]
+
+  @@index([parentId])
+  @@map("projects")
+}
+
+model Counterparty {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  expenses Expense[]
+
+  @@map("counterparties")
+}
+
+model Bank {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  archived Boolean   @default(false)
+  expenses Expense[]
+
+  @@map("banks")
+}
+
+model IncomeSource {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
+  incomes Income[]
+
+  @@map("income_sources")
+}
+
+// ---------- Transactions ----------
+
+model Expense {
+  id             String        @id @default(cuid())
+  date           DateTime      @db.Date
+  description    String
+  amount         Decimal       @db.Decimal(14, 2)
+  /// "К-нт"/"Коэффициент": share of the spend attributed to the household (0..1)
+  coefficient    Decimal       @default(1) @db.Decimal(5, 4)
+  categoryId     Int?          @map("category_id")
+  counterpartyId Int?          @map("counterparty_id")
+  bankId         Int?          @map("bank_id")
+  projectId      Int?          @map("project_id")
+  createdById    String?       @map("created_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  category       Category?     @relation(fields: [categoryId], references: [id])
+  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id])
+  bank           Bank?         @relation(fields: [bankId], references: [id])
+  project        Project?      @relation(fields: [projectId], references: [id])
+  createdBy      User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  tags           ExpenseTag[]
+
+  @@index([date])
+  @@index([categoryId])
+  @@map("expenses")
+}
+
+model ExpenseTag {
+  expenseId String  @map("expense_id")
+  tagId     Int     @map("tag_id")
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([expenseId, tagId])
+  @@map("expense_tags")
+}
+
+model Income {
+  id          String        @id @default(cuid())
+  date        DateTime      @db.Date
+  description String
+  sourceId    Int?          @map("source_id")
+  amountRub   Decimal?      @map("amount_rub") @db.Decimal(14, 2)
+  amountUsd   Decimal?      @map("amount_usd") @db.Decimal(14, 2)
+  withheldUsd Decimal?      @map("withheld_usd") @db.Decimal(14, 2)
+  amountUzs   Decimal?      @map("amount_uzs") @db.Decimal(16, 2)
+  rateUsdRub  Decimal?      @map("rate_usd_rub") @db.Decimal(12, 4)
+  rateUzsRub  Decimal?      @map("rate_uzs_rub") @db.Decimal(12, 6)
+  /// percent, e.g. 13 or 15
+  taxRate     Decimal?      @map("tax_rate") @db.Decimal(6, 3)
+  taxDue      Decimal?      @map("tax_due") @db.Decimal(14, 2)
+  taxPaid     Boolean       @default(false) @map("tax_paid")
+  comment     String?
+  createdById String?       @map("created_by_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  source      IncomeSource? @relation(fields: [sourceId], references: [id])
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([date])
+  @@map("incomes")
+}

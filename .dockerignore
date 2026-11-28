@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/.turbo
+.git
+.github
+helm
+*.xlsx
+.env*
+packages/db/src/generated

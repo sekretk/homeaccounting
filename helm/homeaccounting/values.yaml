@@ -1,0 +1,22 @@
+image:
+  repository: ghcr.io/sekretk/homeaccounting
+  tag: latest
+  pullPolicy: IfNotPresent
+
+host: homeaccounting.boysthings.top
+
+# Provisioned by the vds repo (scripts/db-provision.sh) — not managed by this chart.
+dbSecret: homeaccounting-db
+# Created manually: AUTH_SECRET, AUTH_GOOGLE_ID/SECRET, AUTH_YANDEX_ID/SECRET, ALLOWED_EMAILS
+authSecret: homeaccounting-auth
+
+replicaCount: 1
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 384Mi }
+
+migrations:
+  enabled: true
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
