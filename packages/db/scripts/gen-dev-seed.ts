@@ -166,6 +166,19 @@ for (
     amount: String(between(800, 3500)),
     source: 'tbank',
   });
+  if (m.getUTCMonth() % 3 === 0) {
+    // synthetic foreign-currency income: USD with rate and tax
+    const usd = between(800, 1500);
+    const rate = (75 + rnd() * 15).toFixed(2);
+    push('Доходы', {
+      kind: 'income',
+      date: iso(new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), 15))),
+      description: 'фриланс',
+      amount: (usd * Number(rate)).toFixed(2),
+      source: 'Инвестиции',
+      extra: { usd: String(usd), rateUsdRub: rate, taxRate: '6' },
+    });
+  }
 }
 
 // Deliberately broken rows → exercise the review queue and the mapping screen.

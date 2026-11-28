@@ -142,6 +142,7 @@ export type Evaluated<Id> =
         date: Date;
         description: string;
         sourceId: Id | null;
+        currency: 'RUB' | 'USD' | 'UZS';
         amountRub: number | null;
         amountUsd: number | null;
         amountUzs: number | null;
@@ -240,6 +241,8 @@ export function evaluateRow<Id>(
       date: date!,
       description: r.description ?? '',
       sourceId,
+      // received in a foreign currency if a foreign amount is present (amountRub = its ruble value)
+      currency: amountUsd != null ? 'USD' : amountUzs != null ? 'UZS' : 'RUB',
       amountRub,
       amountUsd,
       amountUzs,

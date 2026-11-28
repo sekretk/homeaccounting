@@ -1,6 +1,6 @@
 # 0001 — Seed and import data
 
-- **Status:** Accepted
+- **Status:** Accepted — amended 2026-11-28 by [0004](0004-entry-ux-and-admin.md): there is no import page any more; imports are manual (ADR 0002)
 - **Date:** 2026-11-28
 
 ## Context
