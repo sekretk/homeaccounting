@@ -70,6 +70,7 @@ jobs:
           AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET }}
           AUTH_YANDEX_ID: ${{ secrets.AUTH_YANDEX_ID }}
           AUTH_YANDEX_SECRET: ${{ secrets.AUTH_YANDEX_SECRET }}
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
           ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
         run: |
           if [ -z "$AUTH_SECRET" ]; then
@@ -77,13 +78,13 @@ jobs:
             exit 0
           fi
           args=()
-          for k in AUTH_SECRET AUTH_GOOGLE_ID AUTH_GOOGLE_SECRET AUTH_YANDEX_ID AUTH_YANDEX_SECRET ALLOWED_EMAILS; do
+          for k in AUTH_SECRET AUTH_GOOGLE_ID AUTH_GOOGLE_SECRET AUTH_YANDEX_ID AUTH_YANDEX_SECRET IMPORT_TOKEN ALLOWED_EMAILS; do
             [ -n "${!k}" ] && args+=(--from-literal="$k=${!k}") && echo "including $k"
           done
           kubectl -n homeaccounting create secret generic homeaccounting-auth "${args[@]}" \
             --dry-run=client -o yaml | kubectl apply -f -
           # Hash of the values -> pod annotation, so changed credentials roll the pods.
-          SUM=$(printf '%s|' "$AUTH_SECRET" "$AUTH_GOOGLE_ID" "$AUTH_GOOGLE_SECRET" "$AUTH_YANDEX_ID" "$AUTH_YANDEX_SECRET" "$ALLOWED_EMAILS" | sha256sum | cut -c1-16)
+          SUM=$(printf '%s|' "$AUTH_SECRET" "$AUTH_GOOGLE_ID" "$AUTH_GOOGLE_SECRET" "$AUTH_YANDEX_ID" "$AUTH_YANDEX_SECRET" "$IMPORT_TOKEN" "$ALLOWED_EMAILS" | sha256sum | cut -c1-16)
           echo "checksum=$SUM" >> "$GITHUB_OUTPUT"
 
       # The chart's pre-upgrade hook Job runs `prisma migrate deploy` before new pods roll out.

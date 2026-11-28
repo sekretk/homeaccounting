@@ -39,6 +39,9 @@ never go into git (`*.xlsx` and `/data/` are ignored).
 
 Re-uploading is safe: rows already imported or discarded are left untouched.
 
+Without a browser: `scripts/prod-import.sh data/import.json data/unsorted.json` (port-forward + operator
+token, see `.agents/decisions/0002-operator-import-api.md`).
+
 ## Login
 
 Three ways to sign in: **email + password**, **Google**, **Yandex**. Only emails in `ALLOWED_EMAILS` can sign in, whichever method is used.
