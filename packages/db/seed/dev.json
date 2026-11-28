@@ -25934,6 +25934,818 @@
    }
   }
  ],
+ "vehicles": [
+  {
+   "name": "Семейный авто",
+   "kind": "car",
+   "model": "Hatchback 1.6",
+   "purchaseDate": "2023-03-01",
+   "purchasePrice": "1150000",
+   "currentPrice": "980000",
+   "incidents": [
+    {
+     "date": "2023-03-01",
+     "mileage": "61000",
+     "title": "замена масла и фильтров",
+     "partsCost": "2580",
+     "laborCost": "1601",
+     "total": "4181",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 2
+    },
+    {
+     "date": "2023-04-26",
+     "mileage": "63259",
+     "title": "замена масла и фильтров",
+     "partsCost": "2699",
+     "laborCost": "1576",
+     "total": "4275",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 3
+    },
+    {
+     "date": "2023-06-20",
+     "mileage": "65472",
+     "title": "страховка ОСАГО",
+     "partsCost": "10280",
+     "laborCost": "0",
+     "total": "10280",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 4
+    },
+    {
+     "date": "2023-08-17",
+     "mileage": "67774",
+     "title": "тормозные колодки",
+     "partsCost": "3730",
+     "laborCost": "1007",
+     "total": "4737",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 5
+    },
+    {
+     "date": "2023-10-03",
+     "mileage": "69653",
+     "title": "диагностика подвески",
+     "partsCost": "0",
+     "laborCost": "1728",
+     "total": "1728",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 6
+    },
+    {
+     "date": "2023-11-18",
+     "mileage": "71502",
+     "title": "тормозные колодки",
+     "partsCost": "2868",
+     "laborCost": "1052",
+     "total": "3920",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 7
+    },
+    {
+     "date": "2024-01-13",
+     "mileage": "73750",
+     "title": "страховка ОСАГО",
+     "partsCost": "8699",
+     "laborCost": "0",
+     "total": "8699",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 8
+    },
+    {
+     "date": "2024-02-10",
+     "mileage": "74872",
+     "title": "щётки стеклоочистителя",
+     "partsCost": "1240",
+     "laborCost": "0",
+     "total": "1240",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 9
+    },
+    {
+     "date": "2024-04-11",
+     "mileage": "77286",
+     "title": "лампочка ближнего света",
+     "partsCost": "374",
+     "laborCost": "0",
+     "total": "374",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 10
+    },
+    {
+     "date": "2024-06-12",
+     "mileage": "79793",
+     "title": "аккумулятор",
+     "partsCost": "8507",
+     "laborCost": "0",
+     "total": "8507",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 11
+    },
+    {
+     "date": "2024-08-09",
+     "mileage": "82103",
+     "title": "тормозные колодки",
+     "partsCost": "4410",
+     "laborCost": "1207",
+     "total": "5617",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 12
+    },
+    {
+     "date": "2024-09-07",
+     "mileage": "83262",
+     "title": "щётки стеклоочистителя",
+     "partsCost": "1224",
+     "laborCost": "0",
+     "total": "1224",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 13
+    },
+    {
+     "date": "2024-11-06",
+     "mileage": "85661",
+     "title": "аккумулятор",
+     "partsCost": "7838",
+     "laborCost": "0",
+     "total": "7838",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 14
+    },
+    {
+     "date": "2024-12-13",
+     "mileage": "87148",
+     "title": "аккумулятор",
+     "partsCost": "8761",
+     "laborCost": "0",
+     "total": "8761",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 15
+    },
+    {
+     "date": "2025-02-09",
+     "mileage": "89465",
+     "title": "страховка ОСАГО",
+     "partsCost": "9715",
+     "laborCost": "0",
+     "total": "9715",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 16
+    },
+    {
+     "date": "2025-03-12",
+     "mileage": "90719",
+     "title": "диагностика подвески",
+     "partsCost": "0",
+     "laborCost": "1540",
+     "total": "1540",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 17
+    },
+    {
+     "date": "2025-04-21",
+     "mileage": "92303",
+     "title": "шиномонтаж",
+     "partsCost": "0",
+     "laborCost": "2715",
+     "total": "2715",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 18
+    },
+    {
+     "date": "2025-05-27",
+     "mileage": "93744",
+     "title": "шиномонтаж",
+     "partsCost": "0",
+     "laborCost": "2772",
+     "total": "2772",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 19
+    },
+    {
+     "date": "2025-06-26",
+     "mileage": "94922",
+     "title": "шиномонтаж",
+     "partsCost": "0",
+     "laborCost": "3831",
+     "total": "3831",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 20
+    },
+    {
+     "date": "2025-08-04",
+     "mileage": "96514",
+     "title": "шиномонтаж",
+     "partsCost": "0",
+     "laborCost": "3664",
+     "total": "3664",
+     "counterparty": null,
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 21
+    },
+    {
+     "date": "2025-10-04",
+     "mileage": "98942",
+     "title": "лампочка ближнего света",
+     "partsCost": "347",
+     "laborCost": "0",
+     "total": "347",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 22
+    },
+    {
+     "date": "2025-11-11",
+     "mileage": "100468",
+     "title": "лампочка ближнего света",
+     "partsCost": "431",
+     "laborCost": "0",
+     "total": "431",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 23
+    },
+    {
+     "date": "2025-12-26",
+     "mileage": "102251",
+     "title": "аккумулятор",
+     "partsCost": "9030",
+     "laborCost": "0",
+     "total": "9030",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 24
+    },
+    {
+     "date": "2026-01-30",
+     "mileage": "103644",
+     "title": "лампочка ближнего света",
+     "partsCost": "365",
+     "laborCost": "0",
+     "total": "365",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 25
+    },
+    {
+     "date": "2026-03-02",
+     "mileage": "104895",
+     "title": "тормозные колодки",
+     "partsCost": "2848",
+     "laborCost": "1369",
+     "total": "4217",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 26
+    },
+    {
+     "date": "2026-03-29",
+     "mileage": "106000",
+     "title": "замена масла и фильтров",
+     "partsCost": "2600",
+     "laborCost": "1941",
+     "total": "4541",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 27
+    },
+    {
+     "date": "2026-05-15",
+     "mileage": "107871",
+     "title": "страховка ОСАГО",
+     "partsCost": "11205",
+     "laborCost": "0",
+     "total": "11205",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 28
+    },
+    {
+     "date": "2026-06-18",
+     "mileage": "109210",
+     "title": "аккумулятор",
+     "partsCost": "9442",
+     "laborCost": "0",
+     "total": "9442",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 29
+    },
+    {
+     "date": "2026-07-25",
+     "mileage": "110705",
+     "title": "диагностика подвески",
+     "partsCost": "0",
+     "laborCost": "1254",
+     "total": "1254",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 30
+    },
+    {
+     "date": "2026-09-03",
+     "mileage": "112293",
+     "title": "тормозные колодки",
+     "partsCost": "4512",
+     "laborCost": "1061",
+     "total": "5573",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 31
+    },
+    {
+     "date": "2026-10-09",
+     "mileage": "113746",
+     "title": "аккумулятор",
+     "partsCost": "9230",
+     "laborCost": "0",
+     "total": "9230",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 32
+    },
+    {
+     "date": "2026-11-10",
+     "mileage": "115030",
+     "title": "страховка ОСАГО",
+     "partsCost": "9375",
+     "laborCost": "0",
+     "total": "9375",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 33
+    },
+    {
+     "title": "Стук в передней подвеске",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 500
+    },
+    {
+     "title": "Заменить салонный фильтр",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 501
+    },
+    {
+     "title": "Зимняя резина (сезон 26/27)",
+     "sourceSheet": "dev/Семейный авто",
+     "sourceRow": 502
+    }
+   ]
+  },
+  {
+   "name": "Скутер",
+   "kind": "moto",
+   "model": "Scooter 150",
+   "purchaseDate": "2024-05-01",
+   "purchasePrice": "260000",
+   "currentPrice": "210000",
+   "incidents": [
+    {
+     "date": "2024-05-01",
+     "mileage": "1200",
+     "title": "аккумулятор",
+     "partsCost": "10036",
+     "laborCost": "0",
+     "total": "10036",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 2
+    },
+    {
+     "date": "2024-07-06",
+     "mileage": "1733",
+     "title": "диагностика подвески",
+     "partsCost": "0",
+     "laborCost": "1315",
+     "total": "1315",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 3
+    },
+    {
+     "date": "2024-09-13",
+     "mileage": "2284",
+     "title": "шиномонтаж",
+     "partsCost": "0",
+     "laborCost": "2688",
+     "total": "2688",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 4
+    },
+    {
+     "date": "2024-12-18",
+     "mileage": "3049",
+     "title": "тормозные колодки",
+     "partsCost": "3564",
+     "laborCost": "1174",
+     "total": "4738",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 5
+    },
+    {
+     "date": "2025-02-19",
+     "mileage": "3557",
+     "title": "замена масла и фильтров",
+     "partsCost": "2078",
+     "laborCost": "1423",
+     "total": "3501",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 6
+    },
+    {
+     "date": "2025-06-18",
+     "mileage": "4506",
+     "title": "аккумулятор",
+     "partsCost": "9243",
+     "laborCost": "0",
+     "total": "9243",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 7
+    },
+    {
+     "date": "2025-09-30",
+     "mileage": "5337",
+     "title": "щётки стеклоочистителя",
+     "partsCost": "1379",
+     "laborCost": "0",
+     "total": "1379",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 8
+    },
+    {
+     "date": "2025-12-10",
+     "mileage": "5906",
+     "title": "замена масла и фильтров",
+     "partsCost": "2624",
+     "laborCost": "1204",
+     "total": "3828",
+     "counterparty": null,
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 9
+    },
+    {
+     "date": "2026-03-10",
+     "mileage": "6627",
+     "title": "щётки стеклоочистителя",
+     "partsCost": "1275",
+     "laborCost": "0",
+     "total": "1275",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 10
+    },
+    {
+     "date": "2026-06-20",
+     "mileage": "7444",
+     "title": "щётки стеклоочистителя",
+     "partsCost": "1447",
+     "laborCost": "0",
+     "total": "1447",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 11
+    },
+    {
+     "date": "2026-08-27",
+     "mileage": "7987",
+     "title": "шиномонтаж",
+     "partsCost": "0",
+     "laborCost": "2846",
+     "total": "2846",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 12
+    },
+    {
+     "date": "2026-11-18",
+     "mileage": "8652",
+     "title": "лампочка ближнего света",
+     "partsCost": "403",
+     "laborCost": "0",
+     "total": "403",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 13
+    },
+    {
+     "title": "Поменять ремень вариатора",
+     "sourceSheet": "dev/Скутер",
+     "sourceRow": 500
+    }
+   ]
+  },
+  {
+   "name": "Старый авто",
+   "kind": "car",
+   "model": "Sedan 1.4",
+   "purchaseDate": "2019-01-01",
+   "purchasePrice": "450000",
+   "currentPrice": "300000",
+   "archived": true,
+   "incidents": [
+    {
+     "date": "2019-01-01",
+     "mileage": "150000",
+     "title": "замена масла и фильтров",
+     "partsCost": "2486",
+     "laborCost": "1406",
+     "total": "3892",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 2
+    },
+    {
+     "date": "2019-02-09",
+     "mileage": "151758",
+     "title": "аккумулятор",
+     "partsCost": "10227",
+     "laborCost": "0",
+     "total": "10227",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 3
+    },
+    {
+     "date": "2019-04-19",
+     "mileage": "154890",
+     "title": "лампочка ближнего света",
+     "partsCost": "380",
+     "laborCost": "0",
+     "total": "380",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 4
+    },
+    {
+     "date": "2019-06-22",
+     "mileage": "157776",
+     "title": "лампочка ближнего света",
+     "partsCost": "477",
+     "laborCost": "0",
+     "total": "477",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 5
+    },
+    {
+     "date": "2019-08-25",
+     "mileage": "160622",
+     "title": "замена масла и фильтров",
+     "partsCost": "2448",
+     "laborCost": "1769",
+     "total": "4217",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 6
+    },
+    {
+     "date": "2019-10-14",
+     "mileage": "162870",
+     "title": "страховка ОСАГО",
+     "partsCost": "8506",
+     "laborCost": "0",
+     "total": "8506",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 7
+    },
+    {
+     "date": "2019-12-31",
+     "mileage": "166400",
+     "title": "аккумулятор",
+     "partsCost": "10954",
+     "laborCost": "0",
+     "total": "10954",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 8
+    },
+    {
+     "date": "2020-03-15",
+     "mileage": "169786",
+     "title": "диагностика подвески",
+     "partsCost": "0",
+     "laborCost": "1269",
+     "total": "1269",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 9
+    },
+    {
+     "date": "2020-05-13",
+     "mileage": "172421",
+     "title": "шиномонтаж",
+     "partsCost": "0",
+     "laborCost": "3035",
+     "total": "3035",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 10
+    },
+    {
+     "date": "2020-07-16",
+     "mileage": "175291",
+     "title": "тормозные колодки",
+     "partsCost": "3819",
+     "laborCost": "1510",
+     "total": "5329",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 11
+    },
+    {
+     "date": "2020-08-31",
+     "mileage": "177387",
+     "title": "тормозные колодки",
+     "partsCost": "3199",
+     "laborCost": "1453",
+     "total": "4652",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 12
+    },
+    {
+     "date": "2020-10-16",
+     "mileage": "179448",
+     "title": "аккумулятор",
+     "partsCost": "8536",
+     "laborCost": "0",
+     "total": "8536",
+     "counterparty": "автосервис",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 13
+    },
+    {
+     "date": "2020-12-11",
+     "mileage": "181994",
+     "title": "страховка ОСАГО",
+     "partsCost": "7991",
+     "laborCost": "0",
+     "total": "7991",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 14
+    },
+    {
+     "date": "2021-01-25",
+     "mileage": "184019",
+     "title": "аккумулятор",
+     "partsCost": "7295",
+     "laborCost": "0",
+     "total": "7295",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 15
+    },
+    {
+     "date": "2021-03-26",
+     "mileage": "186689",
+     "title": "аккумулятор",
+     "partsCost": "9692",
+     "laborCost": "0",
+     "total": "9692",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 16
+    },
+    {
+     "date": "2021-06-15",
+     "mileage": "190343",
+     "title": "страховка ОСАГО",
+     "partsCost": "8803",
+     "laborCost": "0",
+     "total": "8803",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 17
+    },
+    {
+     "date": "2021-08-07",
+     "mileage": "192721",
+     "title": "замена масла и фильтров",
+     "partsCost": "2951",
+     "laborCost": "1720",
+     "total": "4671",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 18
+    },
+    {
+     "date": "2021-10-13",
+     "mileage": "195741",
+     "title": "тормозные колодки",
+     "partsCost": "3584",
+     "laborCost": "1035",
+     "total": "4619",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 19
+    },
+    {
+     "date": "2021-12-09",
+     "mileage": "198294",
+     "title": "аккумулятор",
+     "partsCost": "8742",
+     "laborCost": "0",
+     "total": "8742",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 20
+    },
+    {
+     "date": "2022-01-17",
+     "mileage": "200049",
+     "title": "аккумулятор",
+     "partsCost": "10454",
+     "laborCost": "0",
+     "total": "10454",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 21
+    },
+    {
+     "date": "2022-04-07",
+     "mileage": "203669",
+     "title": "аккумулятор",
+     "partsCost": "7050",
+     "laborCost": "0",
+     "total": "7050",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 22
+    },
+    {
+     "date": "2022-05-30",
+     "mileage": "206053",
+     "title": "диагностика подвески",
+     "partsCost": "0",
+     "laborCost": "1738",
+     "total": "1738",
+     "counterparty": "ozon",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 23
+    },
+    {
+     "date": "2022-07-22",
+     "mileage": "208447",
+     "title": "щётки стеклоочистителя",
+     "partsCost": "1087",
+     "laborCost": "0",
+     "total": "1087",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 24
+    },
+    {
+     "date": "2022-09-28",
+     "mileage": "211482",
+     "title": "лампочка ближнего света",
+     "partsCost": "475",
+     "laborCost": "0",
+     "total": "475",
+     "counterparty": null,
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 25
+    },
+    {
+     "date": "2022-11-21",
+     "mileage": "213930",
+     "title": "диагностика подвески",
+     "partsCost": "0",
+     "laborCost": "1302",
+     "total": "1302",
+     "counterparty": "автодок",
+     "sourceSheet": "dev/Старый авто",
+     "sourceRow": 26
+    }
+   ]
+  }
+ ],
  "devProjects": [
   {
    "name": "Ремонт кухни",

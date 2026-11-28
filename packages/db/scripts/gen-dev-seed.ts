@@ -8,6 +8,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { ImportFile, ImportRowInput } from '../src/import/validate.ts';
+import type { ImportVehicle } from '../src/import/vehicles.ts';
 
 let s = 20261128;
 const rnd = () => (s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
@@ -250,6 +251,127 @@ for (const r of rows)
       .map(([k, v]) => [k, String(v)]),
   );
 
+// Synthetic vehicles (ADR 0003): dated service history + planned items.
+const SERVICE = [
+  ['замена масла и фильтров', 2500, 1500],
+  ['тормозные колодки', 3500, 1200],
+  ['страховка ОСАГО', 9000, 0],
+  ['шиномонтаж', 0, 3000],
+  ['лампочка ближнего света', 400, 0],
+  ['диагностика подвески', 0, 1500],
+  ['аккумулятор', 8500, 0],
+  ['щётки стеклоочистителя', 1200, 0],
+] as const;
+const vehicleLog = (
+  sheet: string,
+  from: Date,
+  to: Date,
+  everyDays: number,
+  km0: number,
+  kmPerDay: number,
+) => {
+  const out: ImportVehicle['incidents'] = [];
+  let row = 2;
+  for (
+    let t = from.getTime();
+    t <= to.getTime();
+    t += everyDays * 86400000 * (0.6 + rnd() * 0.8)
+  ) {
+    const [title, parts, labor] = pick(SERVICE);
+    const d = new Date(t);
+    const p = Math.round(parts * (0.8 + rnd() * 0.5));
+    const l = Math.round(labor * (0.8 + rnd() * 0.5));
+    out.push({
+      date: iso(d),
+      mileage: String(
+        Math.round(km0 + ((t - from.getTime()) / 86400000) * kmPerDay),
+      ),
+      title,
+      partsCost: String(p),
+      laborCost: String(l),
+      total: String(p + l),
+      counterparty: pick(['автосервис', 'ozon', 'автодок', null]),
+      sourceSheet: sheet,
+      sourceRow: row++,
+    });
+  }
+  return out;
+};
+const planned = (sheet: string, titles: string[], fromRow: number) =>
+  titles.map((title, i) => ({
+    title,
+    sourceSheet: sheet,
+    sourceRow: fromRow + i,
+  }));
+const carLog = vehicleLog(
+  'dev/Семейный авто',
+  new Date(Date.UTC(2023, 2, 1)),
+  end,
+  45,
+  61000,
+  40,
+);
+const motoLog = vehicleLog(
+  'dev/Скутер',
+  new Date(Date.UTC(2024, 4, 1)),
+  end,
+  90,
+  1200,
+  8,
+);
+const oldLog = vehicleLog(
+  'dev/Старый авто',
+  new Date(Date.UTC(2019, 0, 1)),
+  new Date(Date.UTC(2022, 11, 1)),
+  60,
+  150000,
+  45,
+);
+const vehicles: ImportVehicle[] = [
+  {
+    name: 'Семейный авто',
+    kind: 'car',
+    model: 'Hatchback 1.6',
+    purchaseDate: '2023-03-01',
+    purchasePrice: '1150000',
+    currentPrice: '980000',
+    incidents: [
+      ...carLog,
+      ...planned(
+        'dev/Семейный авто',
+        [
+          'Стук в передней подвеске',
+          'Заменить салонный фильтр',
+          'Зимняя резина (сезон 26/27)',
+        ],
+        500,
+      ),
+    ],
+  },
+  {
+    name: 'Скутер',
+    kind: 'moto',
+    model: 'Scooter 150',
+    purchaseDate: '2024-05-01',
+    purchasePrice: '260000',
+    currentPrice: '210000',
+    incidents: [
+      ...motoLog,
+      ...planned('dev/Скутер', ['Поменять ремень вариатора'], 500),
+    ],
+  },
+  {
+    name: 'Старый авто',
+    kind: 'car',
+    model: 'Sedan 1.4',
+    purchaseDate: '2019-01-01',
+    purchasePrice: '450000',
+    currentPrice: '300000',
+    archived: true,
+    incidents: oldLog,
+  },
+];
+
 const file: ImportFile = {
   format: 'homeaccounting-import',
   version: 1,
@@ -264,6 +386,7 @@ const file: ImportFile = {
     sources: ['tbank', 'Инвестиции'],
   },
   rows,
+  vehicles,
 };
 // Project tree / finished flags are not part of the import format; seed-dev applies them.
 const out = resolve(import.meta.dirname, '../seed/dev.json');

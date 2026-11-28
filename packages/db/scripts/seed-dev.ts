@@ -38,7 +38,7 @@ await prisma.user.upsert({
 });
 
 if (reset) {
-  await prisma.$executeRaw`TRUNCATE import_rows, import_mappings, expense_tags, expenses, incomes RESTART IDENTITY`;
+  await prisma.$executeRaw`TRUNCATE import_rows, import_mappings, expense_tags, expenses, incomes, vehicle_incidents, vehicles RESTART IDENTITY`;
   console.log('reset: transactions and import data removed');
 } else if (
   (await prisma.expense.count()) + (await prisma.importRow.count()) >
@@ -68,6 +68,33 @@ for (const p of json.devProjects ?? []) {
       finishedAt: p.finished ? new Date('2025-04-01') : null,
     },
   });
+}
+
+// Demo links (ADR 0003): attach some car expenses to the nearest incident of the family car.
+const car = await prisma.vehicle.findUnique({
+  where: { name: 'Семейный авто' },
+  include: { incidents: { where: { status: 'done' } } },
+});
+if (car) {
+  const carExpenses = await prisma.expense.findMany({
+    where: { category: { name: 'авто' }, incidentId: null },
+    orderBy: { date: 'desc' },
+    take: 6,
+  });
+  for (const e of carExpenses) {
+    const nearest = car.incidents
+      .filter((i) => i.date)
+      .sort(
+        (a, b) =>
+          Math.abs(a.date!.getTime() - e.date.getTime()) -
+          Math.abs(b.date!.getTime() - e.date.getTime()),
+      )[0];
+    if (nearest)
+      await prisma.expense.update({
+        where: { id: e.id },
+        data: { incidentId: nearest.id },
+      });
+  }
 }
 
 const s = await importSummary();

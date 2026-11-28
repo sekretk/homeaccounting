@@ -7,7 +7,7 @@ Context for coding agents (and humans) working in this repo. Read this before ch
 | Path | What |
 |---|---|
 | `apps/web` | Next.js 16 app (App Router, server actions, Auth.js v5, shadcn/ui + Tailwind v4) |
-| `packages/db` | Prisma 7 schema + migrations, import pipeline (`src/import`), scripts, dev seed |
+| `packages/db` | Prisma 7 schema + migrations, import pipeline (`src/import`: expenses, incomes, vehicles), scripts, dev seed |
 | `helm/homeaccounting` | k3s chart; migrations run as a pre-upgrade hook Job |
 | `.github/workflows` | `pr-check.yml` (checks + auto-merge), `release.yml` (deploy on push to main) |
 | `.agents/decisions` | Decision records — **why** things are the way they are |
@@ -34,3 +34,4 @@ supersede it with a new one and link both ways.
 |---|---|---|
 | [0001](decisions/0001-seed-and-import-data.md) | Seed and import data: synthetic dev seed in git, real data as uncommitted JSON uploaded in the app | Accepted |
 | [0002](decisions/0002-operator-import-api.md) | Operator import: plain SQL through the app, API key set with kubectl, loopback (port-forward) only | Accepted |
+| [0003](decisions/0003-vehicles-and-incidents.md) | Vehicles: separate service log, one incident per row (planned = undated), expenses linked to incidents by hand | Accepted |
