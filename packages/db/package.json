@@ -4,14 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./password": "./src/password.ts"
   },
   "scripts": {
     "generate": "prisma generate",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "typecheck": "tsc --noEmit",
-    "import": "tsx scripts/import-xlsx.ts"
+    "import": "tsx scripts/import-xlsx.ts",
+    "user:password": "tsx scripts/set-password.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
