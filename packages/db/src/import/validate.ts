@@ -50,6 +50,8 @@ export type ImportFile = {
   version: 1;
   dictionary?: ImportDictionary;
   rows: ImportRowInput[];
+  /** ADR 0003 — see ./vehicles.ts */
+  vehicles?: import('./vehicles').ImportVehicle[];
 };
 
 /*
@@ -258,6 +260,12 @@ export function readImportFile(data: unknown): ImportFile {
   if (f.version !== 1)
     throw new Error(`Unsupported import file version ${String(f.version)}`);
   if (!Array.isArray(f.rows)) throw new Error('"rows" must be an array');
+  if (f.vehicles !== undefined && !Array.isArray(f.vehicles))
+    throw new Error('"vehicles" must be an array');
+  f.vehicles?.forEach((v, i) => {
+    if (!v?.name || !Array.isArray(v.incidents))
+      throw new Error(`vehicles[${i}]: "name" and "incidents" are required`);
+  });
   f.rows.forEach((r, i) => {
     if (!r || (r.kind !== 'expense' && r.kind !== 'income'))
       throw new Error(`rows[${i}]: "kind" must be "expense" or "income"`);

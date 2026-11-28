@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import type { ImportDictionary, ImportRowInput } from './validate';
+import type { ImportIncident, ImportVehicle } from './vehicles';
 
 /** Raw, un-validated row as found in the spreadsheet. Name fields are untouched text. */
 export type ParsedRow = ImportRowInput & {
@@ -304,4 +305,161 @@ export async function parseWorkbook(
     }
   }
   return { dictionary, rows, sheets };
+}
+
+// ---------- Auto.xlsx (ADR 0003) ----------
+
+/** Service sheets of Auto.xlsx → vehicles. Fuel sheets are intentionally not imported. */
+const AUTO_SHEETS: {
+  sheet: string;
+  name: string;
+  kind: 'car' | 'moto';
+  model: string;
+  archived: boolean;
+}[] = [
+  {
+    sheet: 'Обслуживание МПС',
+    name: 'Pajero Sport',
+    kind: 'car',
+    model: 'Mitsubishi Pajero Sport',
+    archived: false,
+  },
+  {
+    sheet: 'Chevrolet Aveo',
+    name: 'Chevrolet Aveo',
+    kind: 'car',
+    model: 'Chevrolet Aveo',
+    archived: false,
+  },
+  {
+    sheet: 'CFMOTO 250NK',
+    name: 'CFMOTO 250NK',
+    kind: 'moto',
+    model: 'CFMOTO 250NK',
+    archived: false,
+  },
+  {
+    sheet: 'Обслуживание Astra',
+    name: 'Opel Astra',
+    kind: 'car',
+    model: 'Opel Astra',
+    archived: true,
+  },
+  {
+    sheet: 'Обслуживание Бандита',
+    name: 'Bandit',
+    kind: 'moto',
+    model: 'Bandit',
+    archived: true,
+  },
+  {
+    sheet: 'Обслуживание Duster',
+    name: 'Renault Duster',
+    kind: 'car',
+    model: 'Renault Duster',
+    archived: true,
+  },
+  {
+    sheet: 'Обслуживание',
+    name: 'Renault Sandero',
+    kind: 'car',
+    model: 'Renault Sandero',
+    archived: true,
+  },
+];
+
+const PURCHASE_LABELS = ['сумма за покупку авто:', 'сумма за покупку:'];
+const CURRENT_LABELS = ['текущая цена:'];
+
+/** Value right of a "Label:" cell anywhere on the sheet (the sheets' report blocks). */
+function reportValue(ws: ExcelJS.Worksheet, labels: string[]): string | null {
+  for (let i = 1; i <= Math.min(ws.rowCount, 60); i++) {
+    const cells = rowCells(ws, i);
+    for (let c = 0; c < cells.length; c++) {
+      const t = text(cells[c])?.toLowerCase();
+      if (t && labels.includes(t)) {
+        for (let k = c + 1; k < cells.length; k++) {
+          const v = text(cells[k]);
+          if (v != null) return v;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/** "VIN: XXXXXXXXXXXXXXXXX" written somewhere in a sheet's report block. */
+function findVin(ws: ExcelJS.Worksheet): string | null {
+  for (let i = 1; i <= Math.min(ws.rowCount, 60); i++)
+    for (const cell of rowCells(ws, i)) {
+      const m = text(cell)?.match(/VIN[:\s]+([A-HJ-NPR-Z0-9]{17})/i);
+      if (m) return m[1].toUpperCase();
+    }
+  return null;
+}
+
+export async function parseAutoWorkbook(
+  data: ArrayBuffer | Buffer,
+): Promise<ImportVehicle[]> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(data as ArrayBuffer);
+  const info = wb.getWorksheet('Общая информация об авто');
+  const infoValue = (label: string) => {
+    if (!info) return null;
+    for (let i = 1; i <= info.rowCount; i++) {
+      const cells = rowCells(info, i);
+      if (text(cells[0])?.toLowerCase() === label) return text(cells[1]);
+    }
+    return null;
+  };
+
+  const vehicles: ImportVehicle[] = [];
+  for (const v of AUTO_SHEETS) {
+    const ws = wb.getWorksheet(v.sheet);
+    if (!ws) continue;
+    const header = rowCells(ws, 1).map((h) => text(h)?.toLowerCase() ?? '');
+    const col = (name: string) => header.indexOf(name);
+    const c = {
+      date: col('дата'),
+      mileage: col('пробег'),
+      title: col('описание работ'),
+      parts: col('цена деталей'),
+      labor: col('цена работ'),
+      total: col('итоговая сумма'),
+      cp: col('контрагент'),
+      comment: col('комментарий'),
+    };
+    const incidents: ImportIncident[] = [];
+    for (let i = 2; i <= ws.rowCount; i++) {
+      const cells = rowCells(ws, i);
+      const at = (k: keyof typeof c) => (c[k] >= 0 ? text(cells[c[k]]) : null);
+      if (!at('date') && !at('title')) continue;
+      incidents.push({
+        // rows without a date are the sheet's to-do list → planned incidents
+        date: at('date'),
+        mileage: at('mileage'),
+        title: at('title') ?? '',
+        partsCost: at('parts'),
+        laborCost: at('labor'),
+        total: at('total'),
+        counterparty: at('cp'),
+        comment: at('comment'),
+        sourceSheet: `Auto.xlsx/${v.sheet}`,
+        sourceRow: i,
+      });
+    }
+    const sandero = v.name === 'Renault Sandero';
+    vehicles.push({
+      name: v.name,
+      kind: v.kind,
+      model: sandero ? (infoValue('модель') ?? v.model) : v.model,
+      vin: sandero ? infoValue('vim код') : findVin(ws),
+      color: sandero ? infoValue('цвет') : null,
+      purchasePrice: reportValue(ws, PURCHASE_LABELS),
+      currentPrice: reportValue(ws, CURRENT_LABELS),
+      archived: v.archived,
+      incidents,
+    });
+  }
+  return vehicles;
 }

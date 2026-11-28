@@ -134,27 +134,31 @@ model IncomeSource {
 // ---------- Transactions ----------
 
 model Expense {
-  id             String        @id @default(cuid())
-  date           DateTime      @db.Date
+  id             String           @id @default(cuid())
+  date           DateTime         @db.Date
   description    String
-  amount         Decimal       @db.Decimal(14, 2)
+  amount         Decimal          @db.Decimal(14, 2)
   /// "К-нт"/"Коэффициент": share of the spend attributed to the household (0..1)
-  coefficient    Decimal       @default(1) @db.Decimal(5, 4)
-  categoryId     Int?          @map("category_id")
-  counterpartyId Int?          @map("counterparty_id")
-  bankId         Int?          @map("bank_id")
-  projectId      Int?          @map("project_id")
-  createdById    String?       @map("created_by_id")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  category       Category?     @relation(fields: [categoryId], references: [id])
-  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id])
-  bank           Bank?         @relation(fields: [bankId], references: [id])
-  project        Project?      @relation(fields: [projectId], references: [id])
-  createdBy      User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  coefficient    Decimal          @default(1) @db.Decimal(5, 4)
+  categoryId     Int?             @map("category_id")
+  counterpartyId Int?             @map("counterparty_id")
+  bankId         Int?             @map("bank_id")
+  projectId      Int?             @map("project_id")
+  createdById    String?          @map("created_by_id")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  category       Category?        @relation(fields: [categoryId], references: [id])
+  counterparty   Counterparty?    @relation(fields: [counterpartyId], references: [id])
+  bank           Bank?            @relation(fields: [bankId], references: [id])
+  project        Project?         @relation(fields: [projectId], references: [id])
+  createdBy      User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
   tags           ExpenseTag[]
+  /// optional link to a vehicle incident (one incident ↔ many expenses)
+  incidentId     Int?             @map("incident_id")
+  incident       VehicleIncident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
 
   @@index([date])
   @@index([categoryId])
+  @@index([incidentId])
   @@map("expenses")
 }
 
@@ -251,4 +255,55 @@ model ImportMapping {
 
   @@id([kind, value])
   @@map("import_mappings")
+}
+
+// ---------- Vehicles (ADR 0003) ----------
+
+model Vehicle {
+  id            Int               @id @default(autoincrement())
+  name          String            @unique
+  /// car | moto
+  kind          String            @default("car")
+  model         String?
+  vin           String?
+  color         String?
+  purchaseDate  DateTime?         @map("purchase_date") @db.Date
+  purchasePrice Decimal?          @map("purchase_price") @db.Decimal(14, 2)
+  currentPrice  Decimal?          @map("current_price") @db.Decimal(14, 2)
+  /// sold / no longer used: hidden from default lists
+  archived      Boolean           @default(false)
+  notes         String?
+  createdAt     DateTime          @default(now()) @map("created_at")
+  incidents     VehicleIncident[]
+
+  @@map("vehicles")
+}
+
+/// A service event of a vehicle (repair, maintenance, insurance, accessory…). Its own costs come
+/// from the vehicle log; real household expenses can be linked to it (Expense.incidentId).
+model VehicleIncident {
+  id           Int       @id @default(autoincrement())
+  vehicleId    Int       @map("vehicle_id")
+  /// done | planned (open problem / to-do; may have no date yet)
+  status       String    @default("done")
+  /// null for planned incidents without a date
+  date         DateTime? @db.Date
+  mileage      Int?
+  title        String
+  partsCost    Decimal?  @map("parts_cost") @db.Decimal(14, 2)
+  laborCost    Decimal?  @map("labor_cost") @db.Decimal(14, 2)
+  /// as in the log; may differ from parts + labor
+  total        Decimal?  @db.Decimal(14, 2)
+  counterparty String?
+  comment      String?
+  /// origin in Auto.xlsx — makes re-imports idempotent
+  sourceSheet  String?   @map("source_sheet")
+  sourceRow    Int?      @map("source_row")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  vehicle      Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  expenses     Expense[]
+
+  @@unique([sourceSheet, sourceRow])
+  @@index([vehicleId, date])
+  @@map("vehicle_incidents")
 }

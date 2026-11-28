@@ -6,6 +6,7 @@
  * Rows are then validated/imported by processPending() (same review queue as JSON uploads).
  */
 import type { ImportFile, ImportRowInput } from './validate';
+import { vehiclesSql } from './vehicles';
 
 const lit = (v: string | null | undefined) =>
   v == null ? 'NULL' : `'${v.replace(/\u0000/g, '').replace(/'/g, "''")}'`;
@@ -89,5 +90,6 @@ export function toStagingSql(file: ImportFile, batch = 500): string {
         `WHERE import_rows.status = 'pending';`,
     );
   }
+  out.push(vehiclesSql(file.vehicles));
   return out.filter(Boolean).join('\n\n') + '\n';
 }

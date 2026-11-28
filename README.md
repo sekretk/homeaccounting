@@ -30,7 +30,7 @@ Open http://localhost:3000 and sign in with **admin / admin** (dev only: `admin`
 The spreadsheet and anything derived from it hold personal data and the repo is **public**, so they
 never go into git (`*.xlsx` and `/data/` are ignored).
 
-`npm run data:convert` reads `Траты_Доходы.xlsx` and writes to `data/`:
+`npm run data:convert` reads `Траты_Доходы.xlsx` (and `Auto.xlsx` for vehicles, if present) and writes to `data/`:
 
 - `import.sql` — dictionary + all rows staged for import (operator path below)
 - `import.json` — dictionary + rows valid against it (browser upload at **/import**)

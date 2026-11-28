@@ -10,9 +10,10 @@
  *   import.json    dictionary + every row valid against the dictionary (browser upload at /import)
  *   unsorted.json  rows with problems, each with its "issues" — for manual handling
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { parseWorkbook } from '../src/import/xlsx.ts';
+import { parseAutoWorkbook, parseWorkbook } from '../src/import/xlsx.ts';
+import { validIncident } from '../src/import/vehicles.ts';
 import { toStagingSql } from '../src/import/sql.ts';
 import {
   evaluateRow,
@@ -28,6 +29,13 @@ const outDir = resolve(root, process.argv[3] ?? 'data');
 
 const wb = await parseWorkbook(await readFile(input));
 const d = wb.dictionary;
+
+// Vehicles (ADR 0003): Auto.xlsx next to the main spreadsheet, if present.
+const autoPath = resolve(root, 'Auto.xlsx');
+const vehicles = await access(autoPath)
+  .then(() => readFile(autoPath))
+  .then((b) => parseAutoWorkbook(b))
+  .catch(() => undefined);
 
 // Offline: a name is valid if it is in the spreadsheet's own dictionary sheet.
 const known: Record<NameKind, Set<string>> = {
@@ -57,17 +65,21 @@ for (const row of wb.rows) {
   }
 }
 
-const file = (rows: ImportFile['rows']): ImportFile => ({
+const file = (rows: ImportFile['rows'], withVehicles = false): ImportFile => ({
   format: 'homeaccounting-import',
   version: 1,
   dictionary: d,
   rows,
+  ...(withVehicles && vehicles ? { vehicles } : {}),
 });
 await mkdir(outDir, { recursive: true });
-await writeFile(join(outDir, 'import.json'), JSON.stringify(file(ok), null, 1));
+await writeFile(
+  join(outDir, 'import.json'),
+  JSON.stringify(file(ok, true), null, 1),
+);
 await writeFile(
   join(outDir, 'import.sql'),
-  toStagingSql(file([...ok, ...unsorted.map(({ issues, ...r }) => r)])),
+  toStagingSql(file([...ok, ...unsorted.map(({ issues, ...r }) => r)], true)),
 );
 await writeFile(
   join(outDir, 'unsorted.json'),
@@ -84,3 +96,13 @@ console.log(
 );
 for (const [k, v] of [...issueCount].sort((a, b) => b[1] - a[1]))
   console.log(`   ${String(v).padStart(6)}  ${k}`);
+
+if (vehicles) {
+  console.log(`vehicles from ${autoPath}:`);
+  for (const v of vehicles) {
+    const ok = v.incidents.filter(validIncident).length;
+    console.log(
+      `   ${v.name.padEnd(16)} ${v.archived ? 'archived' : 'active  '} ${ok} incidents${ok < v.incidents.length ? ` (${v.incidents.length - ok} skipped: no title or bad date)` : ''}, purchase ${v.purchasePrice ?? '—'}, current ${v.currentPrice ?? '—'}`,
+    );
+  }
+} else console.log('Auto.xlsx not found — no vehicles');

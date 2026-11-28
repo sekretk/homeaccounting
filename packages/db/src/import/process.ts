@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { prisma, type Prisma } from '../index';
+import { stageVehicles } from './vehicles';
 import {
   evaluateRow,
   norm,
@@ -114,9 +115,11 @@ export async function stageImport(file: ImportFile) {
       c.map(({ id, data }) => prisma.importRow.update({ where: { id }, data })),
     );
 
+  const vehicles = await stageVehicles(file.vehicles);
   const result = await processPending();
   return {
     ...result,
+    vehicles,
     staged: fresh.length,
     refreshed: refresh.length,
     skippedDone: file.rows.length - fresh.length - refresh.length,
