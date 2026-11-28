@@ -1,0 +1,307 @@
+import ExcelJS from 'exceljs';
+import type { ImportDictionary, ImportRowInput } from './validate';
+
+/** Raw, un-validated row as found in the spreadsheet. Name fields are untouched text. */
+export type ParsedRow = ImportRowInput & {
+  raw: Record<string, string | null>;
+};
+
+export type ParsedDictionary = ImportDictionary;
+
+export type ParsedWorkbook = {
+  dictionary: ParsedDictionary;
+  rows: ParsedRow[];
+  sheets: { name: string; layout: string; rows: number }[];
+};
+
+type Cell = ExcelJS.CellValue;
+
+function text(v: Cell): string | null {
+  if (v == null) return null;
+  if (v instanceof Date) {
+    return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
+  }
+  if (typeof v === 'object') {
+    if ('result' in v) return text((v as { result: Cell }).result);
+    if ('richText' in v)
+      return text(
+        (v as ExcelJS.CellRichTextValue).richText.map((t) => t.text).join(''),
+      );
+    if ('text' in v) return text((v as { text: string }).text);
+    // formula without a cached result, error cells, hyperlinks without text, ...
+    return null;
+  }
+  const s = String(v).trim();
+  return s || null;
+}
+
+const isDateLike = (v: Cell) => {
+  const t = text(v);
+  return (
+    !!t &&
+    (/^\d{4}-\d{2}-\d{2}$/.test(t) || /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(t))
+  );
+};
+const isNumberLike = (v: Cell) => {
+  const t = text(v);
+  return !!t && !Number.isNaN(Number(t.replace(',', '.').replace(/\s/g, '')));
+};
+
+const SKIP = new Set(['dictionary']);
+
+function rowCells(ws: ExcelJS.Worksheet, i: number): Cell[] {
+  const values = ws.getRow(i).values as Cell[] | undefined;
+  return values ? values.slice(1) : []; // exceljs rows are 1-based
+}
+
+function rawRecord(header: (string | null)[], cells: Cell[]) {
+  const out: Record<string, string | null> = {};
+  const n = Math.max(header.length, cells.length);
+  for (let i = 0; i < n; i++) {
+    const v = text(cells[i]);
+    if (v == null) continue;
+    out[header[i] || `col${i + 1}`] = v;
+  }
+  return out;
+}
+
+function parseDictionary(ws: ExcelJS.Worksheet): ParsedDictionary {
+  const header = rowCells(ws, 1).map((h) => text(h));
+  const col = (name: string) => header.findIndex((h) => h === name);
+  const lists: Record<string, string[]> = {};
+  const projects: ParsedDictionary['projects'] = [];
+  const unique = (name: string) => {
+    const c = col(name);
+    const seen = new Map<string, string>();
+    for (let i = 2; i <= ws.rowCount; i++) {
+      const v = c >= 0 ? text(rowCells(ws, i)[c]) : null;
+      if (v && !seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), v);
+    }
+    return [...seen.values()];
+  };
+  for (const k of [
+    'Категории',
+    'Теги',
+    'Контрагенты',
+    'Банки',
+    'Источник доходов',
+  ])
+    lists[k] = unique(k);
+  const pc = col('Проекты');
+  const dc = col('Описание проекта');
+  const seen = new Set<string>();
+  for (let i = 2; i <= ws.rowCount; i++) {
+    const cells = rowCells(ws, i);
+    const name = pc >= 0 ? text(cells[pc]) : null;
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    projects.push({ name, description: dc >= 0 ? text(cells[dc]) : null });
+  }
+  return {
+    categories: lists['Категории'],
+    tags: lists['Теги'],
+    projects,
+    counterparties: lists['Контрагенты'],
+    banks: lists['Банки'],
+    sources: lists['Источник доходов'],
+  };
+}
+
+const EMPTY_FIELDS = {
+  date: null,
+  description: null,
+  amount: null,
+  coefficient: null,
+  category: null,
+  counterparty: null,
+  bank: null,
+  project: null,
+  tags: null,
+  source: null,
+  extra: null,
+} as const;
+
+function parseIncomeSheet(ws: ExcelJS.Worksheet, rows: ParsedRow[]) {
+  const header = rowCells(ws, 1).map((h) => text(h));
+  const lower = header.map((h) => h?.toLowerCase().trim() ?? '');
+  const col = (...names: string[]) => lower.findIndex((h) => names.includes(h));
+  const old = ws.name === 'Доходы Олд';
+  const c = {
+    date: col('w', 'дата'),
+    desc: col('описание'),
+    source: col('источник', 'контрагент'),
+    rub: col('сумма (р)', 'сумма'),
+    usd: col('usd'),
+    withheld: col('удержано в usd'),
+    uzs: col('sum'),
+    rateUsd: col('курс цб usd/rub'),
+    rateUzs: col('курс sum/rub'),
+    taxRate: col('ставка налоговая'),
+    paid: col('уплачено?'),
+    taxDue: col('налог к уплате'),
+    comment: col('комментарий', 'кто в клювике принес'),
+    taxable: col('налогооблагаемые'),
+  };
+  let count = 0;
+  for (let i = 2; i <= ws.rowCount; i++) {
+    const cells = rowCells(ws, i);
+    if (!cells.some((v) => text(v))) continue;
+    const at = (k: keyof typeof c) => (c[k] >= 0 ? text(cells[c[k]]) : null);
+    // Template rows (only pre-filled formulas such as tax) are not records.
+    if (!at('date') && !at('desc') && !at('rub') && !at('usd') && !at('uzs'))
+      continue;
+    rows.push({
+      ...EMPTY_FIELDS,
+      kind: 'income',
+      sheet: ws.name,
+      rowNumber: i,
+      date: at('date'),
+      description: at('desc'),
+      amount: at('rub'),
+      source: at('source'),
+      extra: {
+        usd: at('usd'),
+        withheldUsd: at('withheld'),
+        uzs: at('uzs'),
+        rateUsdRub: at('rateUsd'),
+        rateUzsRub: at('rateUzs'),
+        taxRate: at('taxRate'),
+        taxDue: at('taxDue'),
+        taxPaid: at('paid'),
+        comment:
+          [
+            at('comment'),
+            old && at('taxable') ? `taxable: ${at('taxable')}` : null,
+          ]
+            .filter(Boolean)
+            .join('; ') || null,
+      },
+      raw: rawRecord(header, cells),
+    });
+    count++;
+  }
+  return count;
+}
+
+function parseExpenseSheet(
+  ws: ExcelJS.Worksheet,
+  rows: ParsedRow[],
+): { layout: string; count: number } {
+  const first = rowCells(ws, 1);
+  let header = first.map((h) => text(h));
+  const lower = header.map((h) => h?.toLowerCase().trim() ?? '');
+  const col = (...names: string[]) => lower.findIndex((h) => names.includes(h));
+  let c = {
+    date: col('дата'),
+    desc: col('описание'),
+    sum: col('сумма', 'стоимость'),
+    cat: col('категория'),
+    cp: col('контрагент'),
+    bank: col('банк'),
+    k: col('к-нт', 'коэффициент'),
+    proj: col('проект'),
+    tags: col('теги'),
+  };
+  let start = 2;
+  let layout = 'header';
+  if (c.date < 0 && c.desc > 0 && c.sum > 0) c.date = 0; // "январь 2021": empty date header
+  if (
+    c.sum < 0 &&
+    isDateLike(first[0]) &&
+    isNumberLike(first[3]) &&
+    !isNumberLike(first[2])
+  ) {
+    // 2014–2015 sheets without a header row: дата | описание | категория | сумма | теги
+    c = {
+      date: 0,
+      desc: 1,
+      cat: 2,
+      sum: 3,
+      tags: 4,
+      cp: -1,
+      bank: -1,
+      k: -1,
+      proj: -1,
+    };
+    header = ['дата', 'описание', 'категория', 'сумма', 'теги'];
+    start = 1;
+    layout = 'headerless';
+  }
+  const known = c.sum >= 0 && c.desc >= 0 && c.date >= 0;
+  if (!known) layout = 'unknown';
+  let count = 0;
+  let lastDate: string | null = null;
+  for (let i = start; i <= ws.rowCount; i++) {
+    const cells = rowCells(ws, i);
+    if (!cells.some((v) => text(v))) continue;
+    const at = (k: keyof typeof c) =>
+      known && c[k] >= 0 ? text(cells[c[k]]) : null;
+    // Template rows (only a pre-filled coefficient/formula) are not records.
+    if (known && !at('date') && !at('desc') && !at('sum')) continue;
+    // Old sheets write the date only on the first row of a day: inherit it from the row above.
+    let date = at('date');
+    let dateInherited = false;
+    if (date) lastDate = date;
+    else if (known && lastDate && (at('desc') || at('sum'))) {
+      date = lastDate;
+      dateInherited = true;
+    }
+    rows.push({
+      ...EMPTY_FIELDS,
+      kind: 'expense',
+      sheet: ws.name,
+      rowNumber: i,
+      date,
+      description: at('desc'),
+      amount: at('sum'),
+      coefficient: at('k'),
+      category: at('cat'),
+      counterparty: at('cp'),
+      bank: at('bank'),
+      project: at('proj'),
+      tags: at('tags'),
+      extra: !known
+        ? { layout: 'unknown' }
+        : dateInherited
+          ? { dateInherited: 'true' }
+          : null,
+      raw: rawRecord(header, cells),
+    });
+    count++;
+  }
+  return { layout, count };
+}
+
+export async function parseWorkbook(
+  data: ArrayBuffer | Buffer,
+): Promise<ParsedWorkbook> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(data as ArrayBuffer);
+  const dictSheet = wb.getWorksheet('dictionary');
+  const dictionary = dictSheet
+    ? parseDictionary(dictSheet)
+    : {
+        categories: [],
+        tags: [],
+        projects: [],
+        counterparties: [],
+        banks: [],
+        sources: [],
+      };
+  const rows: ParsedRow[] = [];
+  const sheets: ParsedWorkbook['sheets'] = [];
+  for (const ws of wb.worksheets) {
+    if (SKIP.has(ws.name)) continue;
+    if (ws.name === 'Доходы' || ws.name === 'Доходы Олд') {
+      sheets.push({
+        name: ws.name,
+        layout: 'income',
+        rows: parseIncomeSheet(ws, rows),
+      });
+    } else {
+      const r = parseExpenseSheet(ws, rows);
+      sheets.push({ name: ws.name, layout: r.layout, rows: r.count });
+    }
+  }
+  return { dictionary, rows, sheets };
+}

@@ -10,16 +10,18 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "npm run dev:prepare && turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "db:generate": "npm run generate -w @homeaccounting/db",
     "db:migrate": "npm run migrate:deploy -w @homeaccounting/db",
     "db:migrate:dev": "npm run migrate:dev -w @homeaccounting/db",
-    "db:import": "npm run import -w @homeaccounting/db --",
     "user:password": "npm run user:password -w @homeaccounting/db --",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:seed:dev": "npm run seed:dev -w @homeaccounting/db --",
+    "data:convert": "npm run data:convert -w @homeaccounting/db --",
+    "dev:prepare": "docker compose up -d --wait postgres && npm run db:generate && npm run db:migrate && npm run db:seed:dev"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

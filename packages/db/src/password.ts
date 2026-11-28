@@ -28,8 +28,12 @@ const derive = (
     ),
   );
 
-export async function hashPassword(password: string): Promise<string> {
-  if (password.length < MIN_PASSWORD_LENGTH)
+export async function hashPassword(
+  password: string,
+  /** only the local dev seed passes false (admin/admin) */
+  enforceMinLength = true,
+): Promise<string> {
+  if (enforceMinLength && password.length < MIN_PASSWORD_LENGTH)
     throw new Error(
       `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
     );

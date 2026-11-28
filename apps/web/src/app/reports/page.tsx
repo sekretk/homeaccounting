@@ -1,8 +1,20 @@
 import Link from 'next/link';
 import { requireUser } from '@/auth';
-import { rub } from '@/lib/format';
+import { PageHeader } from '@/components/app-shell';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { day, rub } from '@/lib/format';
 import { freshness, projectStats } from '@/lib/project-stats';
-import { buildTree, flatten, indent } from '@/lib/tree';
+import { buildTree, flatten } from '@/lib/tree';
+import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +24,6 @@ const STATUSES = {
   all: 'All',
 } as const;
 type Status = keyof typeof STATUSES;
-const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '—');
 
 export default async function ProjectsReport({
   searchParams,
@@ -31,7 +42,7 @@ export default async function ProjectsReport({
         ? !p.finishedAt
         : !!p.finishedAt,
   );
-  // Sort siblings by freshness (latest expense in subtree), newest first.
+  // Siblings sorted by freshness (latest expense in subtree), newest first.
   const roots = buildTree(
     visible,
     (a, b) =>
@@ -39,67 +50,112 @@ export default async function ProjectsReport({
       freshness(rollup.get(a.id), a.createdAt),
   );
   const grand = roots.reduce((s, r) => s + (rollup.get(r.id)?.total ?? 0), 0);
+  const max = Math.max(1, ...roots.map((r) => rollup.get(r.id)?.total ?? 0));
 
   return (
     <>
-      <h1>Expenses by project</h1>
-      <nav className="row card" style={{ display: 'flex', gap: 12 }}>
-        {(Object.keys(STATUSES) as Status[]).map((s) =>
-          s === status ? (
-            <b key={s}>{STATUSES[s]}</b>
-          ) : (
-            <Link key={s} href={`/reports?status=${s}`}>
-              {STATUSES[s]}
-            </Link>
-          ),
-        )}
-        <span className="muted" style={{ marginLeft: 'auto' }}>
-          Total: <b>{rub(grand)}</b>
-        </span>
-      </nav>
-      <div className="card scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th className="num">Total</th>
-              <th className="num">Direct</th>
-              <th className="num">Count</th>
-              <th>First</th>
-              <th>Last</th>
-            </tr>
-          </thead>
-          <tbody>
-            {flatten(roots).map((p) => {
-              const r = rollup.get(p.id);
-              const o = own.get(p.id);
-              return (
-                <tr key={p.id}>
-                  <td>
-                    {indent(p.depth)}
-                    <Link href={`/reports/projects/${p.id}`}>
-                      {p.depth ? p.name : <b>{p.name}</b>}
-                    </Link>
-                    {p.finishedAt && <span className="muted"> ✓</span>}
-                  </td>
-                  <td className="num">{rub(r?.total)}</td>
-                  <td className="num muted">
-                    {o && r && o.total !== r.total ? rub(o.total) : ''}
-                  </td>
-                  <td className="num">{r?.count ?? 0}</td>
-                  <td>{day(r?.first ?? null)}</td>
-                  <td>{day(r?.last ?? null)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {!visible.length && <p className="muted">No projects.</p>}
-        <p className="muted">
-          Amounts are coefficient-adjusted; “Total” includes sub-projects.
-          Sorted by latest expense.
-        </p>
-      </div>
+      <PageHeader
+        title="Expenses by project"
+        description={`${visible.length} projects · ${rub(grand)} total · newest activity first`}
+        actions={
+          <div className="inline-flex rounded-lg bg-muted p-1">
+            {(Object.keys(STATUSES) as Status[]).map((s) => (
+              <Link
+                key={s}
+                href={`/reports?status=${s}`}
+                className={cn(
+                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  s === status
+                    ? 'bg-background shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {STATUSES[s]}
+              </Link>
+            ))}
+          </div>
+        }
+      />
+      <Card className="py-0">
+        <CardContent className="overflow-x-auto p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-4">Project</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">
+                  Expenses
+                </TableHead>
+                <TableHead className="hidden pr-4 md:table-cell">
+                  Period
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {flatten(roots).map((p) => {
+                const r = rollup.get(p.id);
+                const o = own.get(p.id);
+                return (
+                  <TableRow key={p.id}>
+                    <TableCell className="pl-4">
+                      <div
+                        className="flex items-center gap-2"
+                        style={{ paddingLeft: p.depth * 20 }}
+                      >
+                        {p.depth > 0 && (
+                          <span className="text-muted-foreground">└</span>
+                        )}
+                        <Link
+                          href={`/reports/projects/${p.id}`}
+                          className={cn(
+                            'hover:underline',
+                            p.depth === 0 && 'font-medium',
+                          )}
+                        >
+                          {p.name}
+                        </Link>
+                        {p.finishedAt && (
+                          <Badge variant="outline">finished</Badge>
+                        )}
+                      </div>
+                      {p.depth === 0 && (
+                        <div className="mt-1.5 h-1.5 max-w-64 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full rounded-full bg-primary/70"
+                            style={{
+                              width: `${((r?.total ?? 0) / max) * 100}%`,
+                            }}
+                          />
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap tabular-nums">
+                      {rub(r?.total)}
+                      {o && r && o.total !== r.total && (
+                        <div className="text-xs text-muted-foreground">
+                          {rub(o.total)} direct
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                      {r?.count ?? 0}
+                    </TableCell>
+                    <TableCell className="hidden pr-4 text-sm whitespace-nowrap text-muted-foreground md:table-cell">
+                      {r?.first ? `${day(r.first)} → ${day(r.last)}` : '—'}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {!visible.length && (
+            <p className="p-6 text-sm text-muted-foreground">No projects.</p>
+          )}
+        </CardContent>
+      </Card>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Amounts are coefficient-adjusted; totals include sub-projects.
+      </p>
     </>
   );
 }

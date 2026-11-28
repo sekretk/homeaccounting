@@ -1,0 +1,35 @@
+# Agent harness
+
+Context for coding agents (and humans) working in this repo. Read this before changing anything.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `apps/web` | Next.js 16 app (App Router, server actions, Auth.js v5, shadcn/ui + Tailwind v4) |
+| `packages/db` | Prisma 7 schema + migrations, import pipeline (`src/import`), scripts, dev seed |
+| `helm/homeaccounting` | k3s chart; migrations run as a pre-upgrade hook Job |
+| `.github/workflows` | `pr-check.yml` (checks + auto-merge), `release.yml` (deploy on push to main) |
+| `.agents/decisions` | Decision records — **why** things are the way they are |
+
+## Ground rules
+
+- **The repo is public.** Never commit real financial data, the spreadsheet, or anything derived
+  from it (`*.xlsx` and `/data/` are git-ignored). See [decision 0001](decisions/0001-seed-and-import-data.md).
+- Every merge to `main` deploys to production automatically. Keep `main` releasable.
+- Schema changes go through `npm run db:migrate:dev -- --name <change>`; commit the migration.
+- Secrets live in GitHub (Actions secrets / `ALLOWED_EMAILS` variable) and are synced to the cluster
+  by the release; never put them in the repo or the chart.
+- **Mobile first** — design for a phone screen first (see [AGENTS.md](../AGENTS.md#ui-mobile-first)).
+- Before finishing: `npm run typecheck && npm run build`, and `npm run dev` to try the UI
+  (login `admin` / `admin`, dev only).
+
+## Decisions
+
+Add a record when you make a choice a future reader would otherwise have to reverse-engineer.
+Copy the format of an existing file; number sequentially; never rewrite an accepted record —
+supersede it with a new one and link both ways.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](decisions/0001-seed-and-import-data.md) | Seed and import data: synthetic dev seed in git, real data as uncommitted JSON uploaded in the app | Accepted |

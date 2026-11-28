@@ -192,3 +192,63 @@ model Income {
   @@index([date])
   @@map("incomes")
 }
+
+// ---------- Spreadsheet import (staging + review) ----------
+
+enum ImportKind {
+  expense
+  income
+}
+
+enum ImportStatus {
+  pending
+  imported
+  discarded
+}
+
+/// One spreadsheet row, kept as-is until it is valid (or discarded by hand).
+/// Name fields hold raw text; they are resolved against dictionaries + import_mappings.
+model ImportRow {
+  id           Int          @id @default(autoincrement())
+  kind         ImportKind
+  sheet        String
+  rowNumber    Int          @map("row_number")
+  date         String?
+  description  String?
+  amount       String?
+  coefficient  String?
+  category     String?
+  counterparty String?
+  bank         String?
+  project      String?
+  tags         String?
+  /// income only
+  source       String?
+  /// income only: usd, withheldUsd, uzs, rateUsdRub, rateUzsRub, taxRate, taxDue, taxPaid, comment
+  extra        Json?
+  /// all original cells of the row
+  raw          Json
+  status       ImportStatus @default(pending)
+  issues       String[]     @default([])
+  expenseId    String?      @unique @map("expense_id")
+  incomeId     String?      @unique @map("income_id")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@unique([sheet, rowNumber])
+  @@index([status])
+  @@map("import_rows")
+}
+
+/// "This unknown name means that entity" — applies to every row using the name.
+/// targetId null = treat the value as empty.
+model ImportMapping {
+  /// category | project | bank | counterparty | source
+  kind     String
+  /// lower-cased, trimmed raw value
+  value    String
+  targetId Int?   @map("target_id")
+
+  @@id([kind, value])
+  @@map("import_mappings")
+}

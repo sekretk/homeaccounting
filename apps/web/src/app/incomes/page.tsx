@@ -1,7 +1,25 @@
+import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { requireUser } from '@/auth';
-import { rub, today } from '@/lib/format';
+import { PageHeader } from '@/components/app-shell';
+import { SubmitButton } from '@/components/submit-button';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { rub, rubExact, today } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,74 +62,161 @@ export default async function IncomesPage({
     prisma.incomeSource.findMany({ orderBy: { name: 'asc' } }),
   ]);
   const total = items.reduce((s, i) => s + Number(i.amountRub ?? 0), 0);
+
   return (
     <>
-      <form action={addIncome} className="row card">
-        <input type="date" name="date" defaultValue={today()} required />
-        <input name="description" placeholder="Description" required />
-        <select name="sourceId">
-          <option value="">Source</option>
-          {sources.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <input
-          name="amountRub"
-          type="number"
-          step="0.01"
-          placeholder="Amount, ₽"
-        />
-        <input name="amountUsd" type="number" step="0.01" placeholder="USD" />
-        <input name="comment" placeholder="Comment" />
-        <button type="submit">Add</button>
-      </form>
-      <form className="row card">
-        <label>
-          Year{' '}
-          <input
-            type="number"
-            name="year"
-            defaultValue={year}
-            style={{ width: 90 }}
-          />
-        </label>
-        <button type="submit">Show</button>
-      </form>
-      <div className="card scroll">
-        <p>
-          Total for {year}: <b>{rub(total)}</b>
-        </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Description</th>
-              <th>Source</th>
-              <th className="num">₽</th>
-              <th className="num">USD</th>
-              <th>Tax paid</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((i) => (
-              <tr key={i.id}>
-                <td>{i.date.toISOString().slice(0, 10)}</td>
-                <td>{i.description}</td>
-                <td>{i.source?.name}</td>
-                <td className="num">
-                  {i.amountRub != null ? rub(i.amountRub) : ''}
-                </td>
-                <td className="num">
-                  {i.amountUsd != null ? Number(i.amountUsd) : ''}
-                </td>
-                <td>{i.taxPaid ? 'yes' : ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PageHeader
+        title="Incomes"
+        description={`${items.length} incomes · ${rub(total)} in ${year}`}
+        actions={
+          <div className="flex items-center gap-1">
+            <Button
+              asChild
+              variant="outline"
+              size="icon"
+              aria-label="Previous year"
+            >
+              <Link href={`/incomes?year=${year - 1}`}>
+                <ChevronLeft />
+              </Link>
+            </Button>
+            <span className="min-w-16 text-center text-sm font-medium">
+              {year}
+            </span>
+            <Button
+              asChild
+              variant="outline"
+              size="icon"
+              aria-label="Next year"
+            >
+              <Link href={`/incomes?year=${year + 1}`}>
+                <ChevronRight />
+              </Link>
+            </Button>
+          </div>
+        }
+      />
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Add income</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            action={addIncome}
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <div className="grid gap-1.5">
+              <Label htmlFor="date">Date</Label>
+              <Input
+                id="date"
+                type="date"
+                name="date"
+                defaultValue={today()}
+                required
+              />
+            </div>
+            <div className="grid gap-1.5 lg:col-span-2">
+              <Label htmlFor="description">Description</Label>
+              <Input
+                id="description"
+                name="description"
+                placeholder="Salary, cashback…"
+                required
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Source</Label>
+              <NativeSelect name="sourceId" aria-label="Source">
+                <option value="">Source</option>
+                {sources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="amountRub">Amount, ₽</Label>
+              <Input
+                id="amountRub"
+                name="amountRub"
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="amountUsd">Amount, $</Label>
+              <Input
+                id="amountUsd"
+                name="amountUsd"
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="comment">Comment</Label>
+              <Input id="comment" name="comment" />
+            </div>
+            <div className="flex items-end">
+              <SubmitButton className="w-full">Add income</SubmitButton>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="py-0">
+        <CardContent className="overflow-x-auto p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-4">Date</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead className="text-right">₽</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">
+                  $
+                </TableHead>
+                <TableHead className="hidden pr-4 md:table-cell">Tax</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((i) => (
+                <TableRow key={i.id}>
+                  <TableCell className="pl-4 whitespace-nowrap text-muted-foreground">
+                    {i.date.toISOString().slice(5, 10)}
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-medium">{i.description}</div>
+                    {i.source && (
+                      <Badge variant="secondary" className="mt-1">
+                        {i.source.name}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap tabular-nums">
+                    {i.amountRub != null ? rubExact(i.amountRub) : ''}
+                  </TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                    {i.amountUsd != null
+                      ? Number(i.amountUsd).toLocaleString('en-US')
+                      : ''}
+                  </TableCell>
+                  <TableCell className="hidden pr-4 md:table-cell">
+                    {i.taxPaid ? <Badge variant="outline">paid</Badge> : null}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {!items.length && (
+            <p className="p-6 text-sm text-muted-foreground">
+              No incomes in {year}.
+            </p>
+          )}
+        </CardContent>
+      </Card>
     </>
   );
 }

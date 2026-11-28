@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/native-select';
 import { flatten, indent, type Node, type TreeNode } from '@/lib/tree';
 
 export function TreeSelect<T extends Node>({
@@ -6,15 +7,22 @@ export function TreeSelect<T extends Node>({
   placeholder,
   defaultValue,
   exclude,
+  className,
 }: {
   name: string;
   roots: TreeNode<T>[];
   placeholder: string;
   defaultValue?: number | null;
   exclude?: Set<number>;
+  className?: string;
 }) {
   return (
-    <select name={name} defaultValue={defaultValue ?? ''}>
+    <NativeSelect
+      name={name}
+      defaultValue={defaultValue ?? ''}
+      className={className}
+      aria-label={placeholder}
+    >
       <option value="">{placeholder}</option>
       {flatten(roots)
         .filter((n) => !exclude?.has(n.id))
@@ -23,6 +31,6 @@ export function TreeSelect<T extends Node>({
             {indent(n.depth) + n.name}
           </option>
         ))}
-    </select>
+    </NativeSelect>
   );
 }

@@ -5,15 +5,18 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./password": "./src/password.ts"
+    "./password": "./src/password.ts",
+    "./import": "./src/import/index.ts"
   },
   "scripts": {
     "generate": "prisma generate",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "typecheck": "tsc --noEmit",
-    "import": "tsx scripts/import-xlsx.ts",
-    "user:password": "tsx scripts/set-password.ts"
+    "user:password": "tsx --env-file-if-exists=../../.env scripts/set-password.ts",
+    "seed:dev": "tsx --env-file-if-exists=../../.env scripts/seed-dev.ts",
+    "data:convert": "tsx scripts/convert-xlsx.ts",
+    "gen:dev-seed": "tsx scripts/gen-dev-seed.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -22,8 +25,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.10",
-    "exceljs": "^4.4.0",
     "prisma": "7.10.1",
-    "tsx": "^4.20.5"
+    "tsx": "^4.20.5",
+    "exceljs": "^4.4.0"
   }
 }
