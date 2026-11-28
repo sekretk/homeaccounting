@@ -1,0 +1,12 @@
+# Local dev database only. Production uses the shared Postgres in the k3s `db` namespace.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: homeaccounting
+      POSTGRES_PASSWORD: homeaccounting
+      POSTGRES_DB: homeaccounting
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:

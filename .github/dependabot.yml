@@ -1,61 +1,38 @@
 version: 2
 updates:
-  # Enable version updates for npm
   - package-ecosystem: "npm"
     directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
+    schedule: { interval: "weekly", day: "monday", time: "09:00" }
     open-pull-requests-limit: 10
-    reviewers:
-      - "ksekret"
-    commit-message:
-      prefix: "chore"
-      prefix-development: "chore"
-      include: "scope"
+    labels: ["dependencies", "npm"]
+    commit-message: { prefix: "npm", include: "scope" }
+    assignees: ["sekretk"]
     groups:
-      nx-dependencies:
-        patterns:
-          - "@nx/*"
-        update-types:
-          - "minor"
-          - "patch"
-      react-dependencies:
-        patterns:
-          - "react*"
-          - "@types/react*"
-        update-types:
-          - "minor"
-          - "patch"
-      nestjs-dependencies:
-        patterns:
-          - "@nestjs/*"
-        update-types:
-          - "minor"
-          - "patch"
-      testing-dependencies:
-        patterns:
-          - "jest*"
-          - "@testing-library/*"
-          - "playwright*"
-          - "@playwright/*"
-        update-types:
-          - "minor"
-          - "patch"
-      dev-dependencies:
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
+      # Keep Prisma packages in lockstep (CLI and client must match)
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+      nextjs:
+        patterns: ["next", "react", "react-dom", "@types/react", "@types/react-dom"]
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
-  # Enable version updates for GitHub Actions
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday", time: "09:00" }
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "docker"]
+    commit-message: { prefix: "docker", include: "scope" }
+    assignees: ["sekretk"]
+    ignore:
+      # Stay on Node 24 LTS
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-    commit-message:
-      prefix: "ci"
-      include: "scope"
+    schedule: { interval: "weekly", day: "monday", time: "09:00" }
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "github-actions"]
+    commit-message: { prefix: "ci", include: "scope" }
+    assignees: ["sekretk"]

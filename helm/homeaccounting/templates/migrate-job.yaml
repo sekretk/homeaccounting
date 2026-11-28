@@ -1,0 +1,28 @@
+{{- if .Values.migrations.enabled }}
+# Runs `prisma migrate deploy` before every install/upgrade. If it fails, helm --atomic rolls back
+# and the old pods keep serving.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  labels: {{- include "ha.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: migrate
+          image: {{ include "ha.image" . }}
+          workingDir: /migrate
+          command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+          envFrom:
+            - secretRef: { name: {{ .Values.dbSecret }} }
+          resources: {{- toYaml .Values.migrations.resources | nindent 12 }}
+{{- end }}
