@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: "24", cache: "npm" }
       - run: npm ci
       - run: npm run db:generate
@@ -34,7 +34,7 @@ jobs:
       DATABASE_URL: postgresql://ha:ha@localhost:5432/ha
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: "24", cache: "npm" }
       - run: npm ci
       - name: Apply migrations to an empty DB
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: npm audit (production deps, high+)
         run: npm audit --omit=dev --audit-level=high
