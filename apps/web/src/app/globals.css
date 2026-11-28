@@ -143,3 +143,14 @@
   --series-other: #6b6b6b;
   --chart-grid: #303030; --chart-axis: #474747; --chart-ink-2: #9c9c9c;
 }
+
+/* No native number spinners (they clash with the inputs' design; on phones the keypad is used). */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

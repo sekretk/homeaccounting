@@ -29,7 +29,7 @@ async function passwordLogin(form: FormData) {
     await signIn('credentials', {
       email: form.get('email'),
       password: form.get('password'),
-      redirectTo: '/',
+      redirectTo: '/expenses',
     });
   } catch (e) {
     // signIn() throws a redirect on success — only translate auth failures.
@@ -89,7 +89,7 @@ export default async function LoginPage({
     <form
       action={async () => {
         'use server';
-        await signIn(id, { redirectTo: '/' });
+        await signIn(id, { redirectTo: '/expenses' });
       }}
     >
       <SubmitButton variant="outline" className="w-full">

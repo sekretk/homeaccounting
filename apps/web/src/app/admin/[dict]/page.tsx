@@ -65,7 +65,13 @@ export default async function DictPage({
       <Card className="gap-0 py-0">
         <div className="divide-y">
           {items.map((i) => (
-            <DictRow key={i.id} dict={dict} item={i} withColor={cfg.color} />
+            <DictRow
+              key={i.id}
+              dict={dict}
+              item={i}
+              withColor={cfg.color}
+              href={dict === 'vehicles' ? `/garage/${i.id}` : undefined}
+            />
           ))}
         </div>
         {!items.length && (

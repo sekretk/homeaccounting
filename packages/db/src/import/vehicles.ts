@@ -31,6 +31,9 @@ export type ImportVehicle = {
   purchaseDate?: string | null;
   purchasePrice?: string | null;
   currentPrice?: string | null;
+  /** odometer when bought */
+  purchaseMileage?: string | null;
+  options?: string | null;
   archived?: boolean;
   notes?: string | null;
   incidents: ImportIncident[];
@@ -62,9 +65,10 @@ export function vehiclesSql(vehicles: ImportVehicle[] | undefined): string {
   const out: string[] = [];
   for (const v of vehicles) {
     out.push(
-      `INSERT INTO vehicles (name, kind, model, vin, color, purchase_date, purchase_price, current_price, archived, notes)\n` +
+      `INSERT INTO vehicles (name, kind, model, vin, color, purchase_date, purchase_price, current_price, purchase_mileage, options, archived, notes)\n` +
         `VALUES (${lit(v.name)}, ${lit(v.kind)}, ${lit(v.model)}, ${lit(v.vin)}, ${lit(v.color)}, ${d(v.purchaseDate)}, ` +
-        `${n(num(v.purchasePrice))}, ${n(num(v.currentPrice))}, ${v.archived ? 'true' : 'false'}, ${lit(v.notes)})\n` +
+        `${n(num(v.purchasePrice))}, ${n(num(v.currentPrice))}, ${n(int(v.purchaseMileage))}, ${lit(v.options)}, ${v.archived ? 'true' : 'false'}, ${lit(v.notes)})
+` +
         `ON CONFLICT (name) DO NOTHING;`,
     );
     const rows = v.incidents.filter(validIncident);
@@ -134,6 +138,8 @@ export async function stageVehicles(vehicles: ImportVehicle[] | undefined) {
           purchaseDate: parseDate(v.purchaseDate).date ?? null,
           purchasePrice: num(v.purchasePrice),
           currentPrice: num(v.currentPrice),
+          purchaseMileage: int(v.purchaseMileage),
+          options: v.options ?? null,
           archived: !!v.archived,
           notes: v.notes ?? null,
         },
@@ -161,4 +167,30 @@ export async function stageVehicles(vehicles: ImportVehicle[] | undefined) {
     incidents += res.count;
   }
   return { vehicles: vehicles?.length ?? 0, incidents };
+}
+
+/**
+ * Fill details of vehicles that already exist (by name) — only columns that are still empty, so
+ * values edited in the app are never overwritten. Real values are personal: run via the operator
+ * import (scripts/prod-import.sh data/vehicle-details.sql), never commit the generated file.
+ */
+export function vehicleDetailsSql(
+  vehicles: ImportVehicle[] | undefined,
+): string {
+  return (vehicles ?? [])
+    .map((v) => {
+      const sets = [
+        ['vin', lit(v.vin)],
+        ['model', lit(v.model)],
+        ['color', lit(v.color)],
+        ['options', lit(v.options)],
+        ['purchase_mileage', n(int(v.purchaseMileage))],
+        ['purchase_price', n(num(v.purchasePrice))],
+        ['current_price', n(num(v.currentPrice))],
+      ].filter(([, val]) => val !== 'NULL');
+      if (!sets.length) return '';
+      return `UPDATE vehicles SET ${sets.map(([c, val]) => `${c} = COALESCE(${c}, ${val})`).join(', ')} WHERE name = ${lit(v.name)};`;
+    })
+    .filter(Boolean)
+    .join('\n');
 }

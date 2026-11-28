@@ -13,7 +13,7 @@
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseAutoWorkbook, parseWorkbook } from '../src/import/xlsx.ts';
-import { validIncident } from '../src/import/vehicles.ts';
+import { validIncident, vehicleDetailsSql } from '../src/import/vehicles.ts';
 import { toStagingSql } from '../src/import/sql.ts';
 import {
   evaluateRow,
@@ -98,6 +98,13 @@ for (const [k, v] of [...issueCount].sort((a, b) => b[1] - a[1]))
   console.log(`   ${String(v).padStart(6)}  ${k}`);
 
 if (vehicles) {
+  await writeFile(
+    join(outDir, 'vehicle-details.sql'),
+    vehicleDetailsSql(vehicles) + '\n',
+  );
+  console.log(
+    `→ ${join(outDir, 'vehicle-details.sql')}: details for existing vehicles (fills empty fields only)`,
+  );
   console.log(`vehicles from ${autoPath}:`);
   for (const v of vehicles) {
     const ok = v.incidents.filter(validIncident).length;

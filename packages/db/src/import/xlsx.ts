@@ -368,6 +368,15 @@ const AUTO_SHEETS: {
   },
 ];
 
+/** Fuel sheets (not imported as data) hold some vehicle details in their report blocks. */
+const AUTO_FUEL_SHEETS: Record<string, string> = {
+  'Pajero Sport': 'Дизель МПС',
+  'Opel Astra': 'Топливо Astra',
+  Bandit: 'Бандит Топливо',
+  'Renault Duster': 'Бензин Duster',
+  'Renault Sandero': 'Бензин',
+};
+
 const PURCHASE_LABELS = ['сумма за покупку авто:', 'сумма за покупку:'];
 const CURRENT_LABELS = ['текущая цена:'];
 
@@ -449,6 +458,13 @@ export async function parseAutoWorkbook(
       });
     }
     const sandero = v.name === 'Renault Sandero';
+    // odometer at purchase sits in the vehicle's fuel sheet report block
+    const fuel = AUTO_FUEL_SHEETS[v.name]
+      ? wb.getWorksheet(AUTO_FUEL_SHEETS[v.name])
+      : undefined;
+    const purchaseMileage = fuel
+      ? reportValue(fuel, ['пробег на момент приобретения:'])
+      : null;
     vehicles.push({
       name: v.name,
       kind: v.kind,
@@ -457,6 +473,8 @@ export async function parseAutoWorkbook(
       color: sandero ? infoValue('цвет') : null,
       purchasePrice: reportValue(ws, PURCHASE_LABELS),
       currentPrice: reportValue(ws, CURRENT_LABELS),
+      purchaseMileage,
+      options: sandero ? infoValue('опции и компоненты') : null,
       archived: v.archived,
       incidents,
     });

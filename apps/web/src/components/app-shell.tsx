@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import {
   BarChart3,
-  Car,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -22,21 +21,39 @@ import {
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 
+/** `href` opens the section's first tab directly; `match` keeps the item active on every tab. */
 const NAV = [
-  { href: '/', label: 'Overview', icon: LayoutDashboard },
-  { href: '/expenses', label: 'Expenses', icon: Receipt },
-  { href: '/incomes', label: 'Incomes', icon: Wallet },
-  { href: '/reports', label: 'Reports', icon: BarChart3 },
-  { href: '/garage', label: 'Garage', icon: Car },
-  { href: '/admin', label: 'Admin', icon: Settings },
+  { href: '/expenses', match: '/expenses', label: 'Expenses', icon: Receipt },
+  { href: '/incomes', match: '/incomes', label: 'Incomes', icon: Wallet },
+  {
+    href: '/overview',
+    match: '/overview',
+    label: 'Overview',
+    icon: LayoutDashboard,
+  },
+  {
+    href: '/reports/expenses',
+    match: '/reports',
+    label: 'Reports',
+    icon: BarChart3,
+  },
+  // Garage is reached from Admin → Vehicles (and the Overview garage widget)
+  {
+    href: '/admin/categories',
+    match: '/admin',
+    label: 'Admin',
+    icon: Settings,
+  },
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <nav className="flex flex-col gap-1">
-      {NAV.map(({ href, label, icon: Icon }) => {
-        const active = href === '/' ? path === '/' : path.startsWith(href);
+      {NAV.map(({ href, match, label, icon: Icon }) => {
+        const active =
+          path.startsWith(match) ||
+          (match === '/admin' && path.startsWith('/garage'));
         return (
           <Link
             key={href}
@@ -96,7 +113,7 @@ export function AppShell({
     <div className="min-h-dvh bg-muted/30 md:grid md:grid-cols-[15rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col justify-between border-r bg-background p-4 md:flex">
         <div className="flex flex-col gap-6">
-          <Link href="/" className="px-3 text-lg font-semibold">
+          <Link href="/expenses" className="px-3 text-lg font-semibold">
             ₽ Home Accounting
           </Link>
           <NavLinks />

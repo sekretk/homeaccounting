@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Archive, ArchiveRestore, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Archive, ArchiveRestore, ChevronRight, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,10 +16,13 @@ export function DictRow({
   dict,
   item,
   withColor,
+  href,
 }: {
   dict: string;
   item: DictItem;
   withColor: boolean;
+  /** e.g. a vehicle's garage page */
+  href?: string;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -53,6 +57,13 @@ export function DictRow({
         }
       />
       {item.extra && <Badge variant="outline">{item.extra}</Badge>}
+      {href && (
+        <Button asChild variant="outline" size="sm">
+          <Link href={href}>
+            Open <ChevronRight />
+          </Link>
+        </Button>
+      )}
       <span
         className="w-14 text-right text-sm text-muted-foreground tabular-nums"
         title="Records using it"

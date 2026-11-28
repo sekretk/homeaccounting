@@ -10,7 +10,12 @@ export const DICTS = {
     color: false,
   },
   sources: { title: 'Income sources', usedBy: 'incomes', color: true },
-  vehicles: { title: 'Vehicles', usedBy: 'garage records', color: false },
+  vehicles: {
+    title: 'Vehicles',
+    usedBy:
+      'garage records — open a vehicle for its service records, to-dos and statistics',
+    color: false,
+  },
 } as const;
 export type DictKey = keyof typeof DICTS;
 export const isDict = (k: string): k is DictKey => k in DICTS;
