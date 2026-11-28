@@ -68,11 +68,15 @@ model VerificationToken {
 // ---------- Dictionaries ----------
 
 model Category {
-  id       Int       @id @default(autoincrement())
-  name     String    @unique
-  archived Boolean   @default(false)
+  id       Int        @id @default(autoincrement())
+  name     String     @unique
+  archived Boolean    @default(false)
+  parentId Int?       @map("parent_id")
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
   expenses Expense[]
 
+  @@index([parentId])
   @@map("categories")
 }
 
@@ -88,9 +92,15 @@ model Project {
   id          Int       @id @default(autoincrement())
   name        String    @unique
   description String?
-  archived    Boolean   @default(false)
+  parentId    Int?      @map("parent_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  /// null = active
+  finishedAt  DateTime? @map("finished_at")
+  parent      Project?  @relation("ProjectTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Project[] @relation("ProjectTree")
   expenses    Expense[]
 
+  @@index([parentId])
   @@map("projects")
 }
 
@@ -157,25 +167,25 @@ model ExpenseTag {
 }
 
 model Income {
-  id            String        @id @default(cuid())
-  date          DateTime      @db.Date
-  description   String
-  sourceId      Int?          @map("source_id")
-  amountRub     Decimal?      @map("amount_rub") @db.Decimal(14, 2)
-  amountUsd     Decimal?      @map("amount_usd") @db.Decimal(14, 2)
-  withheldUsd   Decimal?      @map("withheld_usd") @db.Decimal(14, 2)
-  amountUzs     Decimal?      @map("amount_uzs") @db.Decimal(16, 2)
-  rateUsdRub    Decimal?      @map("rate_usd_rub") @db.Decimal(12, 4)
-  rateUzsRub    Decimal?      @map("rate_uzs_rub") @db.Decimal(12, 6)
+  id          String        @id @default(cuid())
+  date        DateTime      @db.Date
+  description String
+  sourceId    Int?          @map("source_id")
+  amountRub   Decimal?      @map("amount_rub") @db.Decimal(14, 2)
+  amountUsd   Decimal?      @map("amount_usd") @db.Decimal(14, 2)
+  withheldUsd Decimal?      @map("withheld_usd") @db.Decimal(14, 2)
+  amountUzs   Decimal?      @map("amount_uzs") @db.Decimal(16, 2)
+  rateUsdRub  Decimal?      @map("rate_usd_rub") @db.Decimal(12, 4)
+  rateUzsRub  Decimal?      @map("rate_uzs_rub") @db.Decimal(12, 6)
   /// percent, e.g. 13 or 15
-  taxRate       Decimal?      @map("tax_rate") @db.Decimal(6, 3)
-  taxDue        Decimal?      @map("tax_due") @db.Decimal(14, 2)
-  taxPaid       Boolean       @default(false) @map("tax_paid")
-  comment       String?
-  createdById   String?       @map("created_by_id")
-  createdAt     DateTime      @default(now()) @map("created_at")
-  source        IncomeSource? @relation(fields: [sourceId], references: [id])
-  createdBy     User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  taxRate     Decimal?      @map("tax_rate") @db.Decimal(6, 3)
+  taxDue      Decimal?      @map("tax_due") @db.Decimal(14, 2)
+  taxPaid     Boolean       @default(false) @map("tax_paid")
+  comment     String?
+  createdById String?       @map("created_by_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  source      IncomeSource? @relation(fields: [sourceId], references: [id])
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([date])
   @@map("incomes")

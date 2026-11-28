@@ -2,6 +2,8 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
 import { requireUser } from '@/auth';
 import { monthRange, rub, today } from '@/lib/format';
+import { buildTree } from '@/lib/tree';
+import { TreeSelect } from '@/components/TreeSelect';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,10 +69,7 @@ export default async function ExpensesPage({
         where: { archived: false },
         orderBy: { name: 'asc' },
       }),
-      prisma.project.findMany({
-        where: { archived: false },
-        orderBy: { name: 'asc' },
-      }),
+      prisma.project.findMany({ where: { finishedAt: null } }),
       prisma.counterparty.findMany({ orderBy: { name: 'asc' } }),
     ]);
   return (
@@ -85,14 +84,11 @@ export default async function ExpensesPage({
           placeholder="Сумма"
           required
         />
-        <select name="categoryId">
-          <option value="">Категория</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <TreeSelect
+          name="categoryId"
+          roots={buildTree(categories)}
+          placeholder="Категория"
+        />
         <input name="counterparty" placeholder="Контрагент" list="cp" />
         <datalist id="cp">
           {counterparties.map((c) => (
@@ -107,14 +103,11 @@ export default async function ExpensesPage({
             </option>
           ))}
         </select>
-        <select name="projectId">
-          <option value="">Проект</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <TreeSelect
+          name="projectId"
+          roots={buildTree(projects)}
+          placeholder="Проект"
+        />
         <input
           name="coefficient"
           type="number"

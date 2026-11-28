@@ -238,6 +238,15 @@ if (inc) {
   incomes = batch.length;
 }
 
+// Imported projects: "created" = date of their first expense, so the
+// freshness sort in reports reflects real history rather than import time.
+if (!dryRun) {
+  await prisma.$executeRaw`
+    UPDATE projects p SET created_at = e.first
+    FROM (SELECT project_id, MIN(date) AS first FROM expenses WHERE project_id IS NOT NULL GROUP BY project_id) e
+    WHERE e.project_id = p.id`;
+}
+
 console.log(
   `${dryRun ? '[dry-run] ' : ''}expenses: ${expenses}, incomes: ${incomes}, skipped rows: ${skipped}`,
 );

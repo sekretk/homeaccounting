@@ -21,6 +21,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const email = user.email?.toLowerCase();
       return !!email && allowed.includes(email);
     },
+    // Database sessions don't expose the user id by default; requireUser() needs it.
+    session({ session, user }) {
+      session.user.id = user.id;
+      return session;
+    },
   },
 });
 
