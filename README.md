@@ -60,15 +60,19 @@ Cluster-side resources (owned by the `vds` repo, not this chart):
 - namespace `homeaccounting`, ServiceAccount `deployer` → repo secret `KUBE_CONFIG`
 - shared Postgres 17 at `postgres.db.svc.cluster.local`, secret `homeaccounting-db` (`DATABASE_URL`, `PG*`)
 
-Created manually once:
+Auth config is kept in GitHub and synced to the cluster Secret `homeaccounting-auth` by every release
+(changed values restart the pods; empty ones are skipped, so providers can be added one at a time):
+
+| GitHub | Name |
+|---|---|
+| secret | `AUTH_SECRET` (random, already set), `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_YANDEX_ID`, `AUTH_YANDEX_SECRET` |
+| variable | `ALLOWED_EMAILS` (comma-separated) |
 
 ```bash
-kubectl -n homeaccounting create secret generic homeaccounting-auth \
-  --from-literal=AUTH_SECRET=$(openssl rand -base64 32) \
-  --from-literal=AUTH_GOOGLE_ID=... --from-literal=AUTH_GOOGLE_SECRET=... \
-  --from-literal=AUTH_YANDEX_ID=... --from-literal=AUTH_YANDEX_SECRET=... \
-  --from-literal=ALLOWED_EMAILS=a@example.com,b@example.com
-kubectl -n homeaccounting rollout restart deploy/homeaccounting
+gh secret set AUTH_GOOGLE_ID
+gh secret set AUTH_GOOGLE_SECRET
+gh variable set ALLOWED_EMAILS --body "a@gmail.com,b@yandex.ru"
+gh workflow run release.yml   # apply without a code change
 ```
 
 Logs: Grafana → Explore → VictoriaLogs, `kubernetes.pod_namespace:homeaccounting`.
