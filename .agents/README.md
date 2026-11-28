@@ -20,6 +20,7 @@ Context for coding agents (and humans) working in this repo. Read this before ch
 - Schema changes go through `npm run db:migrate:dev -- --name <change>`; commit the migration.
 - Secrets live in GitHub (Actions secrets / `ALLOWED_EMAILS` variable) and are synced to the cluster
   by the release; never put them in the repo or the chart.
+- **Mobile first** — design for a phone screen first (see [AGENTS.md](../AGENTS.md#ui-mobile-first)).
 - Before finishing: `npm run typecheck && npm run build`, and `npm run dev` to try the UI
   (login `admin` / `admin`, dev only).
 
