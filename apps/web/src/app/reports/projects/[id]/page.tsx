@@ -55,7 +55,7 @@ export default async function ProjectReport({
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href="/reports">
+          <Link href="/reports/projects">
             <ChevronLeft /> All projects
           </Link>
         </Button>

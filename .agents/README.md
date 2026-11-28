@@ -37,3 +37,4 @@ supersede it with a new one and link both ways.
 | [0002](decisions/0002-operator-import-api.md) | Operator import: plain SQL through the app, API key set with kubectl, loopback (port-forward) only | Accepted |
 | [0003](decisions/0003-vehicles-and-incidents.md) | Vehicles: separate service log, one incident per row (planned = undated), expenses linked to incidents by hand | Accepted |
 | [0004](decisions/0004-entry-ux-and-admin.md) | Entry UX: chunked lists, frequency-ranked pickers over existing entries only, all fields required; Admin for all dictionaries; income currency | Accepted |
+| [0005](decisions/0005-overview-widgets-and-reports.md) | Overview widgets with one endpoint each; chart conventions; soft random colors; Reports tabs with AND-filtered expenses | Accepted |

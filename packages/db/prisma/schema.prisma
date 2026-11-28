@@ -281,6 +281,8 @@ model Vehicle {
   currentPrice  Decimal?          @map("current_price") @db.Decimal(14, 2)
   /// sold / no longer used: hidden from default lists
   archived      Boolean           @default(false)
+  /// cartoon-style SVG of the real model (harness rule: every vehicle has one). Rendered as an <img> data URI.
+  icon          String?
   notes         String?
   createdAt     DateTime          @default(now()) @map("created_at")
   incidents     VehicleIncident[]

@@ -1,5 +1,5 @@
 import { prisma } from '@homeaccounting/db';
-import { PROJECT_PALETTE, nextProjectColor } from '@/lib/colors';
+import { projectColor, randomColor } from '@/lib/colors';
 
 /** Flat dictionaries edited by the generic admin page (categories/projects have tree pages). */
 export const DICTS = {
@@ -63,7 +63,7 @@ export async function listDict(k: DictKey): Promise<DictItem[]> {
         id: s.id,
         name: s.name,
         archived: s.archived,
-        color: s.color ?? PROJECT_PALETTE[s.id % PROJECT_PALETTE.length],
+        color: projectColor(s),
         uses: s._count.incomes,
       }));
     case 'vehicles':
@@ -89,14 +89,10 @@ export async function createDict(k: DictKey, name: string, extra?: string) {
       return prisma.bank.create({ data: { name } });
     case 'counterparties':
       return prisma.counterparty.create({ data: { name } });
-    case 'sources': {
-      const used = await prisma.incomeSource.findMany({
-        select: { color: true },
-      });
+    case 'sources':
       return prisma.incomeSource.create({
-        data: { name, color: nextProjectColor(used.map((u) => u.color)) },
+        data: { name, color: randomColor() },
       });
-    }
     case 'vehicles':
       return prisma.vehicle.create({
         data: { name, kind: extra === 'moto' ? 'moto' : 'car' },

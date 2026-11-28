@@ -1,5 +1,5 @@
 import { prisma } from '@homeaccounting/db';
-import { PROJECT_PALETTE } from '@/lib/colors';
+import { projectColor } from '@/lib/colors';
 import { EXPENSES_PAGE_SIZE } from '@/lib/config';
 
 import { CURRENCIES, type Currency, type IncomeRow } from './types';
@@ -18,7 +18,7 @@ type WithSource = Awaited<
 const n = (v: unknown) => (v == null ? null : Number(v));
 
 export const sourceColor = (s: { id: number; color: string | null }) =>
-  s.color ?? PROJECT_PALETTE[s.id % PROJECT_PALETTE.length];
+  projectColor(s);
 
 export function toIncomeRow(i: WithSource): IncomeRow {
   const currency = (CURRENCIES as readonly string[]).includes(i.currency)

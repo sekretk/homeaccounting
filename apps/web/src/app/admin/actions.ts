@@ -39,3 +39,20 @@ export async function saveDictItem(
   revalidatePath(`/admin/${dict}`);
   return { ok: true };
 }
+
+/** Click on a swatch: switch a project's or source's color to another random palette color. */
+export async function shuffleColor(kind: 'projects' | 'sources', id: number) {
+  await requireUser();
+  const { prisma } = await import('@homeaccounting/db');
+  const { randomColor } = await import('@/lib/colors');
+  const current =
+    kind === 'projects'
+      ? (await prisma.project.findUnique({ where: { id } }))?.color
+      : (await prisma.incomeSource.findUnique({ where: { id } }))?.color;
+  const color = randomColor(current);
+  if (kind === 'projects')
+    await prisma.project.update({ where: { id }, data: { color } });
+  else await prisma.incomeSource.update({ where: { id }, data: { color } });
+  revalidatePath(`/admin/${kind}`);
+  return color;
+}
