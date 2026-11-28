@@ -35,7 +35,17 @@ For production, port-forward the shared Postgres (`kubectl -n db port-forward sv
 
 ## Login
 
-Only emails in `ALLOWED_EMAILS` can sign in. OAuth callback URLs:
+Three ways to sign in: **email + password**, **Google**, **Yandex**. Only emails in `ALLOWED_EMAILS` can sign in, whichever method is used.
+
+Passwords (scrypt-hashed, min 10 chars, 5 failed attempts → 15 min lockout):
+
+- signed-in users set or change theirs at `/account`
+- create a user / reset a password from the CLI (prompts, nothing echoed):
+
+  ```bash
+  DATABASE_URL=... npm run user:password -- you@example.com
+  ```
+ OAuth callback URLs:
 
 - Google: `https://homeaccounting.boysthings.top/api/auth/callback/google`
 - Yandex: `https://homeaccounting.boysthings.top/api/auth/callback/yandex` (scopes: `login:email`, `login:info`, `login:avatar`)

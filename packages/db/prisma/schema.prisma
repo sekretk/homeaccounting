@@ -20,6 +20,8 @@ model User {
   email         String?   @unique
   emailVerified DateTime? @map("email_verified")
   image         String?
+  /// scrypt hash for email/password login; null = OAuth only
+  passwordHash  String?   @map("password_hash")
   createdAt     DateTime  @default(now()) @map("created_at")
   accounts      Account[]
   sessions      Session[]

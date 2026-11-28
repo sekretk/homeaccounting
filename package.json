@@ -18,6 +18,7 @@
     "db:migrate": "npm run migrate:deploy -w @homeaccounting/db",
     "db:migrate:dev": "npm run migrate:dev -w @homeaccounting/db",
     "db:import": "npm run import -w @homeaccounting/db --",
+    "user:password": "npm run user:password -w @homeaccounting/db --",
     "format": "prettier --write ."
   },
   "devDependencies": {

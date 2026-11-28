@@ -43,7 +43,9 @@ export default async function RootLayout({
               <Link href="/projects">Projects</Link>
               <Link href="/categories">Categories</Link>
             </nav>
-            <span className="muted">{session.user.email}</span>
+            <Link href="/account" className="muted">
+              {session.user.email}
+            </Link>
             <form
               action={async () => {
                 'use server';
