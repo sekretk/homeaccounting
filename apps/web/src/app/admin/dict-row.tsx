@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { ColorSwatch } from '@/components/color-swatch';
 import { saveDictItem } from './actions';
 import type { DictItem } from './dict';
 
@@ -34,14 +35,8 @@ export function DictRow({
         item.archived && 'bg-muted/40',
       )}
     >
-      {withColor && (
-        <input
-          type="color"
-          defaultValue={item.color ?? '#888888'}
-          aria-label={`Color of ${item.name}`}
-          className="size-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
-          onChange={(e) => save({ color: e.target.value })}
-        />
+      {withColor && item.color && (
+        <ColorSwatch kind="sources" id={item.id} color={item.color} />
       )}
       <Input
         defaultValue={item.name}

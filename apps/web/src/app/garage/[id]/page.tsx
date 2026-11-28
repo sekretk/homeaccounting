@@ -2,6 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@homeaccounting/db';
 import { Bike, Car, Check, ChevronLeft, Link2 } from 'lucide-react';
+import {
+  defaultVehicleIcon,
+  svgDataUri,
+} from '@homeaccounting/db/vehicle-icons';
 import { requireUser } from '@/auth';
 import { PageHeader } from '@/components/app-shell';
 import { SubmitButton } from '@/components/submit-button';
@@ -82,6 +86,11 @@ export default async function VehiclePage({
           <ChevronLeft /> Garage
         </Link>
       </Button>
+      <img
+        src={svgDataUri(v.icon ?? defaultVehicleIcon(v.kind))}
+        alt={`${v.name} illustration`}
+        className="mb-2 h-24 w-40 object-contain"
+      />
       <PageHeader
         title={v.name}
         description={

@@ -21,7 +21,9 @@ export function useInfiniteList<T extends Row>(url: string, initial: Page<T>) {
   const loadMore = useCallback(async () => {
     if (!cursor || loading) return;
     setLoading(true);
-    const r = await fetch(`${url}?cursor=${encodeURIComponent(cursor)}`);
+    const r = await fetch(
+      `${url}${url.includes('?') ? '&' : '?'}cursor=${encodeURIComponent(cursor)}`,
+    );
     if (r.ok) {
       const page = (await r.json()) as Page<T>;
       setRows((prev) => [

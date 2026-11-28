@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./password": "./src/password.ts",
-    "./import": "./src/import/index.ts"
+    "./import": "./src/import/index.ts",
+    "./vehicle-icons": "./src/vehicle-icons.ts"
   },
   "scripts": {
     "generate": "prisma generate",

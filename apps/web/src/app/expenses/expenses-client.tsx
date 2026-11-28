@@ -445,16 +445,30 @@ function Row({
 
 // ---------- page ----------
 
-export function ExpensesClient({
+/** Infinite expense list (day groups, inline edit). `url` may carry filters; `withAdd` shows the add form. */
+export function ExpenseList({
   initial,
+  url = '/api/expenses',
+  withAdd = false,
+  onChanged,
 }: {
   initial: { rows: ExpenseRow[]; nextCursor: string | null };
+  url?: string;
+  withAdd?: boolean;
+  /** e.g. refresh filtered totals after an edit/delete */
+  onChanged?: () => void;
 }) {
-  const list = useInfiniteList('/api/expenses', initial);
+  const list = useInfiniteList(url, initial);
   const groups = groupByDay(list.rows, (r) => r.amount * r.coefficient);
+  const changed =
+    <A extends unknown[]>(fn: (...a: A) => void) =>
+    (...a: A) => {
+      fn(...a);
+      onChanged?.();
+    };
   return (
     <>
-      <AddExpense onAdded={list.add} />
+      {withAdd && <AddExpense onAdded={list.add} />}
       <Card className="gap-0 py-0">
         {groups.map((g) => (
           <section key={g.day}>
@@ -467,8 +481,8 @@ export function ExpensesClient({
                 <Row
                   key={r.id}
                   row={r}
-                  onChange={list.replace}
-                  onDelete={list.remove}
+                  onChange={changed(list.replace)}
+                  onDelete={changed(list.remove)}
                 />
               ))}
             </div>
@@ -493,4 +507,12 @@ export function ExpensesClient({
       </Card>
     </>
   );
+}
+
+export function ExpensesClient({
+  initial,
+}: {
+  initial: { rows: ExpenseRow[]; nextCursor: string | null };
+}) {
+  return <ExpenseList initial={initial} withAdd />;
 }

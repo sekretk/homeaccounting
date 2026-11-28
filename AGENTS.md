@@ -14,3 +14,21 @@ touch screen first, then enhance for larger screens:
 - Primary actions (e.g. "Add expense") reachable without scrolling far; numeric inputs use
   `inputMode="decimal"`.
 - Check every UI change at phone width (and in dark mode) before finishing.
+
+## Vehicle icons (rule)
+
+Every vehicle in the garage has a **cartoon-style icon stylized from its real model** (same make,
+body type, characteristic details and color), stored as SVG in `vehicles.icon`:
+
+- Real vehicles: add an `IconSpec` to `REAL_VEHICLE_ICONS` in `packages/db/src/vehicle-icons.ts`
+  (body: suv / sedan / hatch / wagon / naked-bike, paint color, model details) and a migration that
+  sets `vehicles.icon` for that vehicle name (see `20261128000800_vehicle_icons`).
+- If the generator can't express a model's look, extend it (new body or detail) — keep the shared
+  style: side view facing right, thick dark outlines, oversized wheels, no background.
+- Icons are rendered only as `<img src="data:image/svg+xml,…">` (`svgDataUri`), never inlined, so a
+  stored SVG can't run scripts. Vehicles without an icon fall back to `defaultVehicleIcon(kind)`.
+- Dev-seed vehicles get icons too (`scripts/seed-dev.ts`).
+
+## Overview widgets
+
+Each widget has its own endpoint `/api/widgets/<id>`; follow the `add-overview-widget` skill.

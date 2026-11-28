@@ -11,6 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { prisma } from '../src/index.ts';
 import { hashPassword } from '../src/password.ts';
+import { vehicleIcon, type IconSpec } from '../src/vehicle-icons.ts';
 import {
   importSummary,
   readImportFile,
@@ -96,6 +97,18 @@ if (car) {
       });
   }
 }
+
+// Cartoon icons for the synthetic vehicles (harness rule: every vehicle has one).
+const DEV_ICONS: Record<string, IconSpec> = {
+  'Семейный авто': { body: 'hatch', color: '#3b82f6' },
+  Скутер: { body: 'naked-bike', color: '#22c55e', details: ['round-light'] },
+  'Старый авто': { body: 'sedan', color: '#9ca3af' },
+};
+for (const [name, spec] of Object.entries(DEV_ICONS))
+  await prisma.vehicle.updateMany({
+    where: { name, icon: null },
+    data: { icon: vehicleIcon(spec) },
+  });
 
 const s = await importSummary();
 console.log(

@@ -10,6 +10,8 @@ export type VehicleStats = {
   ownershipPerMonth: number | null;
   ownershipPerYear: number | null;
   km: number | null;
+  /** km driven per month between the first and last odometer readings in the log */
+  kmPerMonth: number | null;
   servicePerKm: number | null;
   doneCount: number;
   plannedCount: number;
@@ -65,6 +67,14 @@ export function computeStats(
     .map((i) => i.mileage)
     .filter((m): m is number => m != null && m > 0);
   const km = miles.length > 1 ? Math.max(...miles) - Math.min(...miles) : null;
+  const odo = done
+    .filter((i) => i.mileage != null && i.mileage > 0)
+    .map((i) => i.date!.getTime());
+  const odoMonths =
+    odo.length > 1
+      ? monthsBetween(new Date(Math.min(...odo)), new Date(Math.max(...odo)))
+      : null;
+  const kmPerMonth = km != null && odoMonths ? km / odoMonths : null;
   const years = new Map<number, number>();
   for (const i of done)
     years.set(
@@ -81,6 +91,7 @@ export function computeStats(
     ownershipPerMonth: ownership != null ? ownership / months : null,
     ownershipPerYear: ownership != null ? (ownership / months) * 12 : null,
     km,
+    kmPerMonth,
     servicePerKm: km ? serviceTotal / km : null,
     doneCount: done.length,
     plannedCount: incidents.filter((i) => i.status === 'planned').length,

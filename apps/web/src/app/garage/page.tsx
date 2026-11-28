@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { prisma } from '@homeaccounting/db';
 import { Bike, Car, ChevronRight, Plus } from 'lucide-react';
+import {
+  defaultVehicleIcon,
+  svgDataUri,
+} from '@homeaccounting/db/vehicle-icons';
 import { requireUser } from '@/auth';
 import { PageHeader } from '@/components/app-shell';
 import { SubmitButton } from '@/components/submit-button';
@@ -66,13 +70,16 @@ export default async function VehiclesPage({
               linkedTotal: linked.get(i.id)?.total ?? 0,
             })),
           );
-          const Icon = v.kind === 'moto' ? Bike : Car;
           return (
             <Link key={v.id} href={`/garage/${v.id}`} className="group">
               <Card className="h-full transition-colors group-hover:border-primary/40">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Icon className="size-5 text-muted-foreground" />
+                    <img
+                      src={svgDataUri(v.icon ?? defaultVehicleIcon(v.kind))}
+                      alt=""
+                      className="h-9 w-16 shrink-0 object-contain"
+                    />
                     {v.name}
                     {v.archived && <Badge variant="outline">archived</Badge>}
                     <ChevronRight className="ml-auto size-4 text-muted-foreground" />

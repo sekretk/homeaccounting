@@ -3,7 +3,8 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
 import { CheckCircle2, ChevronRight, RotateCcw } from 'lucide-react';
 import { requireUser } from '@/auth';
-import { nextProjectColor, projectColor } from '@/lib/colors';
+import { ColorSwatch } from '@/components/color-swatch';
+import { projectColor, randomColor } from '@/lib/colors';
 import { SubmitButton } from '@/components/submit-button';
 import { TreeSelect } from '@/components/TreeSelect';
 import { Badge } from '@/components/ui/badge';
@@ -26,12 +27,7 @@ async function createProject(form: FormData) {
       name,
       description: String(form.get('description') ?? '').trim() || null,
       parentId: optId(form.get('parentId')),
-      // generated: least-used palette color
-      color: nextProjectColor(
-        (await prisma.project.findMany({ select: { color: true } })).map(
-          (p) => p.color,
-        ),
-      ),
+      color: randomColor(),
     },
   });
   revalidatePath('/admin/projects');
@@ -53,9 +49,6 @@ async function updateProject(form: FormData) {
       name: String(form.get('name')).trim(),
       description: String(form.get('description') ?? '').trim() || null,
       parentId,
-      ...(/^#[0-9a-f]{6}$/i.test(String(form.get('color')))
-        ? { color: String(form.get('color')) }
-        : {}),
     },
   });
   revalidatePath('/admin/projects');
@@ -92,7 +85,7 @@ export default async function ProjectsPage({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span>
           {projects.length - finishedCount} active · {finishedCount} finished
-          (archived) · the color is used on expense badges
+          (archived) · click a color dot to switch it
         </span>
         <Link
           className="underline"
@@ -158,7 +151,7 @@ export default async function ProjectsPage({
             >
               <form
                 action={updateProject}
-                className="grid flex-1 gap-2 sm:grid-cols-[1fr_auto_1fr_1fr_auto]"
+                className="grid flex-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
               >
                 <input type="hidden" name="id" value={p.id} />
                 <Input
@@ -166,13 +159,6 @@ export default async function ProjectsPage({
                   defaultValue={p.name}
                   required
                   aria-label="Name"
-                />
-                <input
-                  type="color"
-                  name="color"
-                  defaultValue={projectColor(p)}
-                  aria-label="Badge color"
-                  className="h-8 w-full cursor-pointer rounded-lg border bg-transparent p-0.5 sm:w-12"
                 />
                 <Input
                   name="description"

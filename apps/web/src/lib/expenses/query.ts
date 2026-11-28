@@ -1,4 +1,4 @@
-import { prisma } from '@homeaccounting/db';
+import { prisma, type Prisma } from '@homeaccounting/db';
 import { projectColor } from '@/lib/colors';
 import { EXPENSES_PAGE_SIZE } from '@/lib/config';
 
@@ -53,8 +53,10 @@ export function toRow(e: WithRelations): ExpenseRow {
 export async function expensePage(
   cursor?: string | null,
   limit = EXPENSES_PAGE_SIZE,
+  where: Prisma.ExpenseWhereInput = {},
 ) {
   const rows = await prisma.expense.findMany({
+    where,
     orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     include,
     take: limit + 1,
