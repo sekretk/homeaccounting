@@ -33,3 +33,4 @@ supersede it with a new one and link both ways.
 | # | Decision | Status |
 |---|---|---|
 | [0001](decisions/0001-seed-and-import-data.md) | Seed and import data: synthetic dev seed in git, real data as uncommitted JSON uploaded in the app | Accepted |
+| [0002](decisions/0002-operator-import-api.md) | Operator import over the API (seldom, from a laptop with kubeconfig): bearer token, accepted only via port-forward | Accepted |
