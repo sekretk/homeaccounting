@@ -269,23 +269,27 @@ model ImportMapping {
 // ---------- Vehicles (ADR 0003) ----------
 
 model Vehicle {
-  id            Int               @id @default(autoincrement())
-  name          String            @unique
+  id              Int               @id @default(autoincrement())
+  name            String            @unique
   /// car | moto
-  kind          String            @default("car")
-  model         String?
-  vin           String?
-  color         String?
-  purchaseDate  DateTime?         @map("purchase_date") @db.Date
-  purchasePrice Decimal?          @map("purchase_price") @db.Decimal(14, 2)
-  currentPrice  Decimal?          @map("current_price") @db.Decimal(14, 2)
+  kind            String            @default("car")
+  model           String?
+  vin             String?
+  color           String?
+  purchaseDate    DateTime?         @map("purchase_date") @db.Date
+  purchasePrice   Decimal?          @map("purchase_price") @db.Decimal(14, 2)
+  /// odometer when bought, km
+  purchaseMileage Int?              @map("purchase_mileage")
+  /// equipment / options (from the spreadsheet\'s info sheet)
+  options         String?
+  currentPrice    Decimal?          @map("current_price") @db.Decimal(14, 2)
   /// sold / no longer used: hidden from default lists
-  archived      Boolean           @default(false)
+  archived        Boolean           @default(false)
   /// cartoon-style SVG of the real model (harness rule: every vehicle has one). Rendered as an <img> data URI.
-  icon          String?
-  notes         String?
-  createdAt     DateTime          @default(now()) @map("created_at")
-  incidents     VehicleIncident[]
+  icon            String?
+  notes           String?
+  createdAt       DateTime          @default(now()) @map("created_at")
+  incidents       VehicleIncident[]
 
   @@map("vehicles")
 }

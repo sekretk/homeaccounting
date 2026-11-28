@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Accounting',
     description: 'Household expenses, incomes and projects',
     lang: 'en',
-    start_url: '/',
+    start_url: '/expenses',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
@@ -36,7 +36,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: 'Add expense', url: '/expenses' },
-      { name: 'Project report', url: '/reports' },
+      { name: 'Reports', url: '/reports/expenses' },
     ],
   };
 }

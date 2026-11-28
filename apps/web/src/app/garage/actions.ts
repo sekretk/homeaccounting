@@ -45,6 +45,12 @@ export async function updateVehicle(form: FormData) {
       currentPrice: num(form, 'currentPrice'),
       archived: form.get('archived') === 'on',
       notes: str(form, 'notes'),
+      color: str(form, 'color'),
+      options: str(form, 'options'),
+      purchaseMileage:
+        num(form, 'purchaseMileage') == null
+          ? null
+          : Math.round(num(form, 'purchaseMileage')!),
     },
   });
   revalidatePath(`/garage/${id}`);

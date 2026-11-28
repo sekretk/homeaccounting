@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 import {
   filtersQuery,
   type ExpenseFilters,
@@ -36,9 +37,11 @@ function Range({
   step?: string;
 }) {
   return (
-    <div className="grid gap-1.5">
+    <div
+      className={cn('grid min-w-0 gap-1.5', type === 'date' && 'sm:col-span-2')}
+    >
       <Label>{label}</Label>
-      <div className="flex items-center gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1">
         <Input
           type={type}
           step={step}

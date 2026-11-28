@@ -82,8 +82,8 @@ export default async function VehiclePage({
   return (
     <>
       <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-        <Link href="/garage">
-          <ChevronLeft /> Garage
+        <Link href="/admin/vehicles">
+          <ChevronLeft /> Vehicles
         </Link>
       </Button>
       <img
@@ -101,6 +101,54 @@ export default async function VehiclePage({
           </span>
         }
       />
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Details</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-4">
+            {(
+              [
+                ['VIN', v.vin, true],
+                ['Model', v.model],
+                ['Type', v.kind === 'moto' ? 'Motorcycle' : 'Car'],
+                ['Color', v.color],
+                ['Options', v.options],
+                ['Purchased', v.purchaseDate ? day(v.purchaseDate) : null],
+                [
+                  'Purchase price',
+                  v.purchasePrice != null ? rub(v.purchasePrice) : null,
+                ],
+                [
+                  'Mileage at purchase',
+                  v.purchaseMileage != null
+                    ? `${v.purchaseMileage.toLocaleString('en-US')} km`
+                    : null,
+                ],
+                [
+                  'Current value',
+                  v.currentPrice != null ? rub(v.currentPrice) : null,
+                ],
+                ['Notes', v.notes],
+              ] as [string, string | null, boolean?][]
+            ).map(([label, value, mono]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd
+                  className={mono ? 'truncate font-mono' : 'truncate'}
+                  title={value ?? undefined}
+                >
+                  {value ?? <span className="text-muted-foreground">—</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Edit below in “Vehicle details”.
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
@@ -270,6 +318,28 @@ export default async function VehiclePage({
               <div className="grid gap-1.5">
                 <Label htmlFor="vin">VIN</Label>
                 <Input id="vin" name="vin" defaultValue={v.vin ?? ''} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="color">Color</Label>
+                <Input id="color" name="color" defaultValue={v.color ?? ''} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="options">Options / equipment</Label>
+                <Input
+                  id="options"
+                  name="options"
+                  defaultValue={v.options ?? ''}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="purchaseMileage">Mileage at purchase, km</Label>
+                <Input
+                  id="purchaseMileage"
+                  name="purchaseMileage"
+                  type="number"
+                  inputMode="numeric"
+                  defaultValue={v.purchaseMileage ?? ''}
+                />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="purchaseDate">Purchase date</Label>
