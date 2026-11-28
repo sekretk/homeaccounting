@@ -7,9 +7,9 @@ import { buildTree, flatten, indent } from '@/lib/tree';
 export const dynamic = 'force-dynamic';
 
 const STATUSES = {
-  active: 'Активные',
-  finished: 'Завершённые',
-  all: 'Все',
+  active: 'Active',
+  finished: 'Finished',
+  all: 'All',
 } as const;
 type Status = keyof typeof STATUSES;
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '—');
@@ -42,7 +42,7 @@ export default async function ProjectsReport({
 
   return (
     <>
-      <h1>Траты по проектам</h1>
+      <h1>Expenses by project</h1>
       <nav className="row card" style={{ display: 'flex', gap: 12 }}>
         {(Object.keys(STATUSES) as Status[]).map((s) =>
           s === status ? (
@@ -54,19 +54,19 @@ export default async function ProjectsReport({
           ),
         )}
         <span className="muted" style={{ marginLeft: 'auto' }}>
-          Итого: <b>{rub(grand)}</b>
+          Total: <b>{rub(grand)}</b>
         </span>
       </nav>
       <div className="card scroll">
         <table>
           <thead>
             <tr>
-              <th>Проект</th>
-              <th className="num">Всего</th>
-              <th className="num">Напрямую</th>
-              <th className="num">Трат</th>
-              <th>Первая</th>
-              <th>Последняя</th>
+              <th>Project</th>
+              <th className="num">Total</th>
+              <th className="num">Direct</th>
+              <th className="num">Count</th>
+              <th>First</th>
+              <th>Last</th>
             </tr>
           </thead>
           <tbody>
@@ -94,10 +94,10 @@ export default async function ProjectsReport({
             })}
           </tbody>
         </table>
-        {!visible.length && <p className="muted">Нет проектов.</p>}
+        {!visible.length && <p className="muted">No projects.</p>}
         <p className="muted">
-          Суммы с учётом коэффициента; «Всего» включает подпроекты. Сортировка —
-          по дате последней траты.
+          Amounts are coefficient-adjusted; “Total” includes sub-projects.
+          Sorted by latest expense.
         </p>
       </div>
     </>

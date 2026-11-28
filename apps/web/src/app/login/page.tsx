@@ -22,12 +22,18 @@ export default async function LoginPage({
   );
   return (
     <div className="card" style={{ maxWidth: 360, margin: '15vh auto' }}>
-      <h1 style={{ marginTop: 0 }}>Домашняя бухгалтерия</h1>
+      <h1 style={{ marginTop: 0 }}>Home Accounting</h1>
       {error && (
-        <p style={{ color: 'crimson' }}>Вход не разрешён для этого аккаунта.</p>
+        <p style={{ color: 'crimson' }}>
+          {error === 'AccessDenied'
+            ? 'This account is not allowed to sign in.'
+            : error === 'Configuration'
+              ? 'Sign-in is not configured on the server yet. Check the app logs.'
+              : `Sign-in failed (${error}). Please try again.`}
+        </p>
       )}
-      {provider('google', 'Войти через Google')}
-      {provider('yandex', 'Войти через Яндекс')}
+      {provider('google', 'Sign in with Google')}
+      {provider('yandex', 'Sign in with Yandex')}
     </div>
   );
 }

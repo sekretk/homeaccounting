@@ -5,11 +5,11 @@ import type { Metadata, Viewport } from 'next';
 import { auth, signOut } from '@/auth';
 
 export const metadata: Metadata = {
-  title: 'Домашняя бухгалтерия',
-  applicationName: 'Бухгалтерия',
+  title: 'Home Accounting',
+  applicationName: 'Accounting',
   appleWebApp: {
     capable: true,
-    title: 'Бухгалтерия',
+    title: 'Accounting',
     statusBarStyle: 'default',
   },
   icons: { icon: '/icons/192', apple: '/icons/180' },
@@ -31,17 +31,17 @@ export default async function RootLayout({
 }) {
   const session = await auth();
   return (
-    <html lang="ru">
+    <html lang="en">
       <body>
         {session?.user && (
           <header>
             <nav>
-              <Link href="/">Обзор</Link>
-              <Link href="/expenses">Траты</Link>
-              <Link href="/incomes">Доходы</Link>
-              <Link href="/reports">Отчёты</Link>
-              <Link href="/projects">Проекты</Link>
-              <Link href="/categories">Категории</Link>
+              <Link href="/">Overview</Link>
+              <Link href="/expenses">Expenses</Link>
+              <Link href="/incomes">Incomes</Link>
+              <Link href="/reports">Reports</Link>
+              <Link href="/projects">Projects</Link>
+              <Link href="/categories">Categories</Link>
             </nav>
             <span className="muted">{session.user.email}</span>
             <form
@@ -50,7 +50,7 @@ export default async function RootLayout({
                 await signOut({ redirectTo: '/login' });
               }}
             >
-              <button type="submit">Выйти</button>
+              <button type="submit">Sign out</button>
             </form>
           </header>
         )}

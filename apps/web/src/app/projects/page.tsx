@@ -39,7 +39,7 @@ async function updateProject(form: FormData) {
     select: { id: true, name: true, parentId: true },
   });
   if (!validParent(all, id, parentId))
-    throw new Error('Нельзя сделать проект потомком самого себя');
+    throw new Error('A project cannot be its own descendant');
   await prisma.project.update({
     where: { id },
     data: {
@@ -71,20 +71,20 @@ export default async function ProjectsPage() {
   const roots = buildTree(projects);
   return (
     <>
-      <h1>Проекты</h1>
+      <h1>Projects</h1>
       <form action={createProject} className="row card">
-        <input name="name" placeholder="Название" required />
-        <input name="description" placeholder="Описание" />
-        <TreeSelect name="parentId" roots={roots} placeholder="Без родителя" />
-        <button type="submit">Создать</button>
+        <input name="name" placeholder="Name" required />
+        <input name="description" placeholder="Description" />
+        <TreeSelect name="parentId" roots={roots} placeholder="No parent" />
+        <button type="submit">Create</button>
       </form>
       <div className="card scroll">
         <table>
           <thead>
             <tr>
-              <th>Проект</th>
-              <th className="num">Трат</th>
-              <th>Статус</th>
+              <th>Project</th>
+              <th className="num">Count</th>
+              <th>Status</th>
               <th />
             </tr>
           </thead>
@@ -110,16 +110,16 @@ export default async function ProjectsPage() {
                       <input
                         name="description"
                         defaultValue={p.description ?? ''}
-                        placeholder="Описание"
+                        placeholder="Description"
                       />
                       <TreeSelect
                         name="parentId"
                         roots={roots}
-                        placeholder="Без родителя"
+                        placeholder="No parent"
                         defaultValue={p.parentId}
                         exclude={subtreeIds(projects, p.id)}
                       />
-                      <button type="submit">Сохранить</button>
+                      <button type="submit">Save</button>
                     </form>
                   </details>
                 </td>
@@ -130,14 +130,14 @@ export default async function ProjectsPage() {
                 </td>
                 <td>
                   {p.finishedAt
-                    ? `завершён ${p.finishedAt.toISOString().slice(0, 10)}`
-                    : 'активный'}
+                    ? `finished ${p.finishedAt.toISOString().slice(0, 10)}`
+                    : 'active'}
                 </td>
                 <td>
                   <form action={toggleFinished}>
                     <input type="hidden" name="id" value={p.id} />
                     <button type="submit">
-                      {p.finishedAt ? 'Возобновить' : 'Завершить'}
+                      {p.finishedAt ? 'Reopen' : 'Finish'}
                     </button>
                   </form>
                 </td>
@@ -145,7 +145,7 @@ export default async function ProjectsPage() {
             ))}
           </tbody>
         </table>
-        {!projects.length && <p className="muted">Проектов пока нет.</p>}
+        {!projects.length && <p className="muted">No projects yet.</p>}
       </div>
     </>
   );
