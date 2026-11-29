@@ -12,7 +12,7 @@ change the number, run the checks, open a PR — merging deploys it.
 |---|---|---|
 | `EXPENSES_PAGE_SIZE` | `50` | Rows rendered first on **Expenses** and **Incomes**, and rows fetched each time the user scrolls near the bottom (`/api/expenses`, `/api/incomes`). |
 | `SUGGEST_TOP_WINDOW` | `100` | The quick-pick chips under Category / Counterparty are the most used entries among the last N expenses. |
-| `SUGGEST_TOP_COUNT` | `5` | How many quick-pick chips are shown. |
+| `SUGGEST_TOP_COUNT` | `12` | Max quick-pick chips; they show in one full-width row, as many as fit. |
 | `SUGGEST_SORT_WINDOW` | `200` | Every picker (category, counterparty, bank, project, income source) is sorted by how often each entry was used in the last N expenses (incomes for sources), then alphabetically. |
 
 ## Steps

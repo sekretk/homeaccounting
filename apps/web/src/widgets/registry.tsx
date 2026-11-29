@@ -7,6 +7,7 @@ import { Categories2yWidget } from './categories-2y/widget';
 import { Expenses2yWidget } from './expenses-2y/widget';
 import { GarageWidget } from './garage/widget';
 import { Spending6mWidget } from './spending-6m/widget';
+import { TopCategoriesWidget } from './top-categories/widget';
 
 /**
  * Overview widgets, in display order. `span`: columns on a 3-column desktop grid (phones: 1 column).
@@ -21,6 +22,7 @@ export const WIDGETS: {
   { id: 'spending-6m', span: 1, Component: Spending6mWidget },
   { id: 'garage', span: 1, Component: GarageWidget },
   { id: 'active-projects', span: 1, Component: ActiveProjectsWidget },
+  { id: 'top-categories', span: 1, Component: TopCategoriesWidget },
   { id: 'expenses-2y', span: 2, Component: Expenses2yWidget },
   { id: 'categories-2y', span: 3, Component: Categories2yWidget },
 ];

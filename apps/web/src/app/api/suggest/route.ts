@@ -23,7 +23,12 @@ export type SuggestOption = {
   color?: string;
   uses: number;
 };
-export type SuggestResponse = { options: SuggestOption[]; top: number[] };
+export type SuggestResponse = {
+  options: SuggestOption[];
+  top: number[];
+  /** bank marked default in Admin → Banks */
+  defaultId?: number;
+};
 
 /** How often each id was used among the last `window` expenses. */
 async function usage(kind: Kind, window: number) {
@@ -79,5 +84,13 @@ export async function GET(req: Request) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, SUGGEST_TOP_COUNT)
     .map(([id]) => id);
-  return NextResponse.json({ options, top } satisfies SuggestResponse);
+  const defaultId =
+    kind === 'bank'
+      ? items.find((i) => 'isDefault' in i && i.isDefault)?.id
+      : undefined;
+  return NextResponse.json({
+    options,
+    top,
+    defaultId,
+  } satisfies SuggestResponse);
 }

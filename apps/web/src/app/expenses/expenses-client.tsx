@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { groupByDay, useInfiniteList } from '@/hooks/use-infinite-list';
-import { refreshSuggestions } from '@/hooks/use-suggest';
+import { refreshSuggestions, useSuggest } from '@/hooks/use-suggest';
 import { dayLabel, localDay, shiftDay } from '@/lib/dates';
 import { badgeStyle } from '@/lib/colors';
 import type { ExpenseRow } from '@/lib/expenses/query';
@@ -54,6 +54,12 @@ function AddExpense({ onAdded }: { onAdded: (row: ExpenseRow) => void }) {
     setForm((f) => ({ ...f, [k]: v }));
   const today = localDay();
   const missing = (k: keyof ExpenseInput) => tried && !form[k].trim();
+  // preselect the default bank (Admin → Banks) whenever the bank is empty
+  const defaultBank = useSuggest('bank')?.defaultId;
+  useEffect(() => {
+    if (defaultBank && !form.bankId)
+      setForm((f) => ({ ...f, bankId: String(defaultBank) }));
+  }, [defaultBank, form.bankId]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,7 +183,7 @@ function AddExpense({ onAdded }: { onAdded: (row: ExpenseRow) => void }) {
             />
           </div>
 
-          <div className="grid gap-1.5">
+          <div className="grid gap-1.5 sm:col-span-2">
             <Label>Bank</Label>
             <Combobox
               kind="bank"
@@ -186,8 +192,13 @@ function AddExpense({ onAdded }: { onAdded: (row: ExpenseRow) => void }) {
               placeholder="Choose bank"
               invalid={missing('bankId')}
             />
+            <SuggestChips
+              kind="bank"
+              value={form.bankId}
+              onPick={set('bankId')}
+            />
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-1.5 sm:col-span-2">
             <Label>Project</Label>
             <Combobox
               kind="project"
@@ -197,6 +208,11 @@ function AddExpense({ onAdded }: { onAdded: (row: ExpenseRow) => void }) {
               allowNone
               noneLabel="No project"
               invalid={missing('projectId')}
+            />
+            <SuggestChips
+              kind="project"
+              value={form.projectId}
+              onPick={set('projectId')}
             />
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
