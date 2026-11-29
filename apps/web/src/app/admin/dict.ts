@@ -1,4 +1,5 @@
 import { prisma } from '@homeaccounting/db';
+import { activity, byActivity, type ActivitySource } from '@/lib/activity';
 import { projectColor, randomColor } from '@/lib/colors';
 
 /** Flat dictionaries edited by the generic admin page (categories/projects have tree pages). */
@@ -29,7 +30,29 @@ export type DictItem = {
   extra?: string;
 };
 
+const USED_IN: Record<DictKey, ActivitySource[]> = {
+  banks: ['expenses.bank_id'],
+  counterparties: [
+    'expenses.counterparty_id',
+    'vehicle_incidents.counterparty_id',
+  ],
+  sources: ['incomes.source_id'],
+  vehicles: ['vehicle_incidents.vehicle_id'],
+};
+
+/** Active first, then most used in the last months, then most recently used. */
 export async function listDict(k: DictKey): Promise<DictItem[]> {
+  const [items, act] = await Promise.all([
+    loadDict(k),
+    activity(...USED_IN[k]),
+  ]);
+  const cmp = byActivity<DictItem>(act);
+  return items.sort(
+    (a, b) => Number(a.archived) - Number(b.archived) || cmp(a, b),
+  );
+}
+
+async function loadDict(k: DictKey): Promise<DictItem[]> {
   const order = [{ archived: 'asc' as const }, { name: 'asc' as const }];
   switch (k) {
     case 'banks':

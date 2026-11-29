@@ -92,3 +92,19 @@ export async function toggleProjectFinished(id: number): Promise<Result> {
   revalidatePath('/admin/projects');
   return { ok: true };
 }
+
+export async function deleteProject(id: number): Promise<Result> {
+  await requireUser();
+  const p = await prisma.project.findUnique({
+    where: { id },
+    include: { _count: { select: { expenses: true, children: true } } },
+  });
+  if (!p) return { ok: true };
+  if (p._count.children)
+    return { ok: false, error: 'Delete or move its sub-projects first' };
+  if (p._count.expenses)
+    return { ok: false, error: 'Used by expenses — finish it instead' };
+  await prisma.project.delete({ where: { id } });
+  revalidatePath('/admin/projects');
+  return { ok: true };
+}

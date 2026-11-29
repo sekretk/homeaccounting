@@ -464,7 +464,7 @@ export function IncomesClient({
       <Card className="gap-0 py-0">
         {groups.map((g) => (
           <section key={g.day}>
-            <header className="sticky top-12 z-10 flex justify-between border-b bg-muted/80 px-4 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur md:top-0">
+            <header className="sticky top-12 z-10 flex justify-between border-b bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground md:top-0">
               <span>{dayLabel(g.day)}</span>
               <span className="tabular-nums">{rub(g.total)}</span>
             </header>
