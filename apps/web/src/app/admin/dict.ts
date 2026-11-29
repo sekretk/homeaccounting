@@ -28,6 +28,8 @@ export type DictItem = {
   color: string | null;
   uses: number;
   extra?: string;
+  /** banks: preselected in the add-expense form */
+  isDefault?: boolean;
 };
 
 const USED_IN: Record<DictKey, ActivitySource[]> = {
@@ -67,6 +69,7 @@ async function loadDict(k: DictKey): Promise<DictItem[]> {
         archived: b.archived,
         color: null,
         uses: b._count.expenses,
+        isDefault: b.isDefault,
       }));
     case 'counterparties':
       return (

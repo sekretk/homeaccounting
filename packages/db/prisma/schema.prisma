@@ -122,6 +122,8 @@ model Bank {
   id       Int       @id @default(autoincrement())
   name     String    @unique
   archived Boolean   @default(false)
+  /// preselected in the add-expense form (at most one)
+  isDefault Boolean  @default(false) @map("is_default")
   expenses Expense[]
 
   @@map("banks")

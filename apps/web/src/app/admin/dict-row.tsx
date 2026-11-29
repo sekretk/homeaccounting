@@ -2,13 +2,19 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Archive, ArchiveRestore, ChevronRight, Loader2 } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  ChevronRight,
+  Loader2,
+  Star,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { ColorSwatch } from '@/components/color-swatch';
-import { saveDictItem } from './actions';
+import { saveDictItem, setDefaultBank } from './actions';
 import type { DictItem } from './dict';
 
 /** Rename on blur, color on change, archive/restore toggle. */
@@ -57,6 +63,22 @@ export function DictRow({
         }
       />
       {item.extra && <Badge variant="outline">{item.extra}</Badge>}
+      {dict === 'banks' &&
+        (item.isDefault ? (
+          <Badge title="Preselected when adding an expense">default</Badge>
+        ) : (
+          !item.archived && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                start(async () => void (await setDefaultBank(item.id)))
+              }
+            >
+              <Star /> Make default
+            </Button>
+          )
+        ))}
       {href && (
         <Button asChild variant="outline" size="sm">
           <Link href={href}>

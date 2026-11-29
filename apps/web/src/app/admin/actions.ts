@@ -40,6 +40,21 @@ export async function saveDictItem(
   return { ok: true };
 }
 
+/** Make a bank the default one (only one at a time). */
+export async function setDefaultBank(id: number) {
+  await requireUser();
+  const { prisma } = await import('@homeaccounting/db');
+  await prisma.$transaction([
+    prisma.bank.updateMany({
+      where: { isDefault: true },
+      data: { isDefault: false },
+    }),
+    prisma.bank.update({ where: { id }, data: { isDefault: true } }),
+  ]);
+  revalidatePath('/admin/banks');
+  return { ok: true };
+}
+
 /** Click on a swatch: switch a project's or source's color to another random palette color. */
 export async function shuffleColor(kind: 'projects' | 'sources', id: number) {
   await requireUser();

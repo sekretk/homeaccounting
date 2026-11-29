@@ -150,7 +150,8 @@ export function SuggestChips({
   if (!data?.top.length) return null;
   const byId = new Map(data.options.map((o) => [o.id, o]));
   return (
-    <div className="flex flex-wrap gap-1.5">
+    // one full-width row; as many of the most used as fit
+    <div className="flex h-7 flex-wrap gap-1.5 overflow-hidden">
       {data.top.map((id) => {
         const o = byId.get(id);
         if (!o) return null;

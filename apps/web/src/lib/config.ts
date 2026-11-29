@@ -9,7 +9,7 @@ export const EXPENSES_PAGE_SIZE = 50;
 /** Quick-pick chips (category, counterparty): most used in the last N expenses… */
 export const SUGGEST_TOP_WINDOW = 100;
 /** …showing this many chips. */
-export const SUGGEST_TOP_COUNT = 5;
+export const SUGGEST_TOP_COUNT = 12;
 
 /** Picker order: options sorted by how often they were used in the last N expenses, then by name. */
 export const SUGGEST_SORT_WINDOW = 200;
