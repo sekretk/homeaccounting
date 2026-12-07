@@ -45,6 +45,16 @@ jobs:
         working-directory: packages/db
         run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
+  security:
+    name: Security Audit (informational)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "24" }
+      - name: npm audit (production deps, high+)
+        run: npm audit --omit=dev --audit-level=high
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest
