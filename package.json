@@ -24,7 +24,7 @@
     "dev:prepare": "docker compose up -d --wait postgres && npm run db:generate && npm run db:migrate && npm run db:seed:dev"
   },
   "devDependencies": {
-    "prettier": "^3.6.2",
+    "prettier": "^3.10.2",
     "turbo": "^2.11.13",
     "typescript": "^5.9.3"
   },
