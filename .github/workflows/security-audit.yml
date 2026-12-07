@@ -1,0 +1,36 @@
+name: Daily Security Audit
+
+# Audits main every day and keeps one open issue in sync with the high/critical advisories,
+# so known vulnerabilities stay visible while PR checks only block newly added ones.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: npm audit (main)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "24" }
+      - name: Audit and sync issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Security audit: high/critical vulnerabilities on main"
+        run: |
+          set -uo pipefail
+          if npm audit --omit=dev --audit-level=high > report.txt; then found=0; else found=1; fi
+          issue=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number -q '.[0].number')
+          if [ "$found" = 1 ]; then
+            { echo "Daily \`npm audit --omit=dev --audit-level=high\` on main ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID):"; echo; echo '```'; cat report.txt; echo '```'; echo; echo 'Fix with `npm audit fix` (or merge the Dependabot security PR).'; } > body.md
+            if [ -n "$issue" ]; then gh issue edit "$issue" --body-file body.md; else gh issue create --title "$TITLE" --body-file body.md; fi
+            exit 1
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "Resolved: audit on main is clean."
+          fi
