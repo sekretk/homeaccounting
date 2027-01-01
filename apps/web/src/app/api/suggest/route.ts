@@ -7,6 +7,7 @@ import {
   SUGGEST_TOP_COUNT,
   SUGGEST_TOP_WINDOW,
 } from '@/lib/config';
+import { RECORD_STATUS_LABEL, recordStatus } from '@/lib/records-shared';
 
 const KINDS = {
   category: { column: 'category_id', table: 'categories' },
@@ -42,8 +43,39 @@ async function usage(kind: Kind, window: number) {
   return new Map(rows.map((r) => [r.id, Number(r.uses)]));
 }
 
+/** Garage records to link a spend to: not fixed, planned, then done (newest first); archived vehicles last. */
+async function recordOptions(): Promise<SuggestOption[]> {
+  const rows = await prisma.vehicleIncident.findMany({
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      date: true,
+      vehicle: { select: { name: true, archived: true } },
+    },
+    orderBy: [{ date: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
+  });
+  const rank = (r: (typeof rows)[number]) =>
+    (r.vehicle.archived ? 10 : 0) +
+    ['open', 'planned', 'done'].indexOf(recordStatus(r.status));
+  return rows
+    .sort((a, b) => rank(a) - rank(b))
+    .map((r) => {
+      const status = recordStatus(r.status);
+      const note =
+        status === 'done'
+          ? r.date?.toISOString().slice(0, 10)
+          : RECORD_STATUS_LABEL[status].toLowerCase();
+      return {
+        id: r.id,
+        name: `${r.vehicle.name}: ${r.title}${note ? ` · ${note}` : ''}`,
+        uses: 0,
+      };
+    });
+}
+
 /**
- * GET /api/suggest?kind=category|counterparty|bank|project|source
+ * GET /api/suggest?kind=category|counterparty|bank|project|source|record
  * options: every selectable entry, sorted by uses in the last SUGGEST_SORT_WINDOW expenses, then name.
  * top: ids of the SUGGEST_TOP_COUNT most used in the last SUGGEST_TOP_WINDOW expenses.
  */
@@ -51,7 +83,13 @@ export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user?.id || !isAllowed(session.user.email))
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  const kind = new URL(req.url).searchParams.get('kind') as Kind;
+  const param = new URL(req.url).searchParams.get('kind');
+  if (param === 'record')
+    return NextResponse.json({
+      options: await recordOptions(),
+      top: [],
+    } satisfies SuggestResponse);
+  const kind = param as Kind;
   if (!(kind in KINDS))
     return NextResponse.json({ error: 'unknown kind' }, { status: 400 });
 

@@ -51,12 +51,13 @@ export function IncidentForm({
           defaultValue={i?.status ?? 'done'}
           aria-label="Status"
         >
-          <option value="done">Done</option>
-          <option value="planned">To-do / open problem</option>
+          <option value="done">Done / fixed</option>
+          <option value="open">Not fixed (problem)</option>
+          <option value="planned">Planned service</option>
         </NativeSelect>
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor={f('date')}>Date (empty = to-do)</Label>
+        <Label htmlFor={f('date')}>Date (done, noticed or due)</Label>
         <Input
           id={f('date')}
           name="date"

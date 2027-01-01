@@ -1,6 +1,6 @@
 # 0004 — Entry UX, Admin dictionaries, income currency
 
-- **Status:** Accepted
+- **Status:** Accepted — amended 2027-01-01 by [0007](0007-not-fixed-records-and-expense-link.md): expenses have one optional field, the garage record
 - **Date:** 2026-11-28
 - **Related:** [0001](0001-seed-and-import-data.md), [0003](0003-vehicles-and-incidents.md)
 

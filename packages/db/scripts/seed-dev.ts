@@ -77,6 +77,11 @@ const car = await prisma.vehicle.findUnique({
   include: { incidents: { where: { status: 'done' } } },
 });
 if (car) {
+  // An open problem (ADR 0007); the import format only knows done/planned.
+  await prisma.vehicleIncident.updateMany({
+    where: { vehicleId: car.id, title: 'Стук в передней подвеске' },
+    data: { status: 'open', date: new Date('2026-11-15') },
+  });
   const carExpenses = await prisma.expense.findMany({
     where: { category: { name: 'авто' }, incidentId: null },
     orderBy: { date: 'desc' },

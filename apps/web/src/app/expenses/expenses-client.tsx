@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
 import {
+  Car,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -20,14 +22,10 @@ import { groupByDay, useInfiniteList } from '@/hooks/use-infinite-list';
 import { refreshSuggestions, useSuggest } from '@/hooks/use-suggest';
 import { dayLabel, localDay, shiftDay } from '@/lib/dates';
 import { badgeStyle } from '@/lib/colors';
+import type { ExpenseInput } from '@/lib/expenses/input';
 import type { ExpenseRow } from '@/lib/expenses/query';
 import { cn } from '@/lib/utils';
-import {
-  createExpense,
-  deleteExpense,
-  updateExpenseField,
-  type ExpenseInput,
-} from './actions';
+import { createExpense, deleteExpense, updateExpenseField } from './actions';
 
 const money = (n: number) =>
   `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ₽`;
@@ -43,6 +41,7 @@ const EMPTY = (date: string): ExpenseInput => ({
   counterpartyId: '',
   bankId: '',
   projectId: '',
+  recordId: NONE,
 });
 
 function AddExpense({ onAdded }: { onAdded: (row: ExpenseRow) => void }) {
@@ -216,6 +215,17 @@ function AddExpense({ onAdded }: { onAdded: (row: ExpenseRow) => void }) {
             />
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
+            <Label>Garage record (optional)</Label>
+            <Combobox
+              kind="record"
+              value={form.recordId}
+              onChange={set('recordId')}
+              placeholder="Choose garage record"
+              allowNone
+              noneLabel="Not about a vehicle"
+            />
+          </div>
+          <div className="grid gap-1.5 sm:col-span-2">
             <Label className="flex justify-between">
               <span title="Share of the spend that counts for the household">
                 Coefficient
@@ -338,6 +348,16 @@ function RowEditor({
         allowNone
         noneLabel="No project"
       />
+      <Combobox
+        kind="record"
+        value={row.record ? String(row.record.id) : NONE}
+        onChange={(v) =>
+          save('recordId', v, row.record ? String(row.record.id) : NONE)
+        }
+        placeholder="Garage record"
+        allowNone
+        noneLabel="Not about a vehicle"
+      />
       <div className="flex items-center gap-3 sm:col-span-2">
         <span className="text-sm text-muted-foreground">Coef.</span>
         <Slider
@@ -418,6 +438,19 @@ function Row({
               · {row.bank.name}
             </span>
           )}
+          {row.record && (
+            <Badge asChild variant="outline" className="max-w-full">
+              <Link
+                href={`/garage/${row.record.vehicleId}/records/${row.record.id}`}
+                title={`${row.record.vehicle}: ${row.record.title}`}
+              >
+                <Car />
+                <span className="truncate">
+                  {row.record.vehicle}: {row.record.title}
+                </span>
+              </Link>
+            </Badge>
+          )}
         </div>
       </div>
       <div className="text-right whitespace-nowrap tabular-nums">
@@ -485,7 +518,7 @@ export function ExpenseList({
   return (
     <>
       {withAdd && <AddExpense onAdded={list.add} />}
-      <Card className="gap-0 py-0">
+      <Card className="gap-0 overflow-clip py-0">
         {groups.map((g) => (
           <section key={g.day}>
             <header className="sticky top-12 z-10 flex justify-between border-b bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground md:top-0">

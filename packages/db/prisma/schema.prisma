@@ -27,8 +27,30 @@ model User {
   sessions      Session[]
   expenses      Expense[]
   incomes       Income[]
+  apiKeys       ApiKey[]
 
   @@map("users")
+}
+
+/// Personal key for the public HTTP API /api/v1 (ADR 0006). The key itself is shown once and never stored.
+model ApiKey {
+  id         Int       @id @default(autoincrement())
+  userId     String    @map("user_id")
+  name       String
+  /// first characters of the key, to recognise it in the list
+  prefix     String
+  /// SHA-256 (hex) of the whole key
+  hash       String    @unique
+  /// read | write (write includes read)
+  scope      String    @default("read")
+  /// null = never expires
+  expiresAt  DateTime? @map("expires_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("api_keys")
 }
 
 model Account {
@@ -301,10 +323,12 @@ model Vehicle {
 model VehicleIncident {
   id             Int           @id @default(autoincrement())
   vehicleId      Int           @map("vehicle_id")
-  /// done | planned (open problem / to-do; may have no date yet)
+  /// done | planned (service to do) | open (problem, not fixed) — ADR 0007
   status         String        @default("done")
-  /// null for planned incidents without a date
+  /// done: when it was done; planned: when it is due; open: when it was noticed. Null only if not done.
   date           DateTime?     @db.Date
+  /// set when an open problem gets fixed: the date it was noticed (`date` becomes the fix date)
+  noticedDate    DateTime?     @map("noticed_date") @db.Date
   mileage        Int?
   title          String
   partsCost      Decimal?      @map("parts_cost") @db.Decimal(14, 2)
