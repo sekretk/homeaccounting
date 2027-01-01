@@ -75,6 +75,7 @@ export default async function VehiclePage({
     })),
   );
   const planned = v.incidents.filter((i) => i.status === 'planned');
+  const open = v.incidents.filter((i) => i.status === 'open');
   const done = v.incidents.filter((i) => i.status === 'done');
   const maxYear = Math.max(1, ...s.byYear.map((y) => y.total));
   const Icon = v.kind === 'moto' ? Bike : Car;
@@ -186,7 +187,10 @@ export default async function VehiclePage({
           value={rub(s.linkedTotal)}
           hint="household expenses linked to service records"
         />
-        <Stat label="Open / planned" value={String(s.plannedCount)} />
+        <Stat
+          label="Not fixed / planned"
+          value={`${s.openCount} / ${s.plannedCount}`}
+        />
       </div>
 
       {s.byYear.length > 0 && (
@@ -216,44 +220,56 @@ export default async function VehiclePage({
         </Card>
       )}
 
-      {planned.length > 0 && (
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>To-dos</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2 p-0">
-            {planned.map((i) => (
-              <div
-                key={i.id}
-                className="flex items-center gap-2 border-t px-4 py-2 first:border-t-0"
-              >
-                <Link
-                  href={`/garage/${v.id}/records/${i.id}`}
-                  className="flex-1 hover:underline"
-                >
-                  {i.title}
-                  {i.counterparty && (
-                    <span className="text-xs text-muted-foreground">
-                      {' '}
-                      · {i.counterparty.name}
-                    </span>
-                  )}
-                </Link>
-                <form action={completeIncident}>
-                  <input type="hidden" name="id" value={i.id} />
-                  <SubmitButton
-                    size="sm"
-                    variant="outline"
-                    title="Mark done today (moves it to the service log)"
+      {[
+        { title: 'Not fixed', items: open, action: 'Fixed', when: 'noticed' },
+        { title: 'Planned', items: planned, action: 'Done', when: 'due' },
+      ]
+        .filter((g) => g.items.length > 0)
+        .map((g) => (
+          <Card key={g.title} className="mb-6">
+            <CardHeader>
+              <CardTitle>{g.title}</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-2 p-0">
+              {g.items.map((i) => {
+                const l = linked.get(i.id);
+                const info = [
+                  i.date && `${g.when} ${day(i.date)}`,
+                  i.counterparty?.name,
+                  l && `${l.count} linked, ${rub(l.total)}`,
+                ].filter(Boolean);
+                return (
+                  <div
+                    key={i.id}
+                    className="flex items-center gap-2 border-t px-4 py-2 first:border-t-0"
                   >
-                    <Check /> Done
-                  </SubmitButton>
-                </form>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+                    <Link
+                      href={`/garage/${v.id}/records/${i.id}`}
+                      className="min-w-0 flex-1 hover:underline"
+                    >
+                      {i.title}
+                      {info.length > 0 && (
+                        <span className="block text-xs text-muted-foreground">
+                          {info.join(' · ')}
+                        </span>
+                      )}
+                    </Link>
+                    <form action={completeIncident}>
+                      <input type="hidden" name="id" value={i.id} />
+                      <SubmitButton
+                        variant="outline"
+                        className="h-10 md:h-8"
+                        title={`${g.action} today (moves it to the service log)`}
+                      >
+                        <Check /> {g.action}
+                      </SubmitButton>
+                    </form>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        ))}
 
       <Card className="mb-6 gap-0 py-0">
         <CardHeader className="py-4">
@@ -294,7 +310,7 @@ export default async function VehiclePage({
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>New service record or to-do</CardTitle>
+            <CardTitle>New service record, problem or plan</CardTitle>
           </CardHeader>
           <CardContent>
             <IncidentForm vehicleId={v.id} />

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@homeaccounting/db';
 import { requireUser } from '@/auth';
+import { noticedDate, recordData } from '@/lib/records';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim() || null;
 const num = (f: FormData, k: string) => {
@@ -61,46 +62,57 @@ export async function saveIncident(form: FormData) {
   await requireUser();
   const id = form.get('id') ? Number(form.get('id')) : null;
   const vehicleId = Number(form.get('vehicleId'));
-  const d = date(form, 'date');
-  const data = {
-    title: str(form, 'title')!,
-    date: d,
-    status: form.get('status') === 'planned' || !d ? 'planned' : 'done',
-    mileage:
-      num(form, 'mileage') == null ? null : Math.round(num(form, 'mileage')!),
-    partsCost: num(form, 'partsCost'),
-    laborCost: num(form, 'laborCost'),
-    total:
-      num(form, 'total') ??
-      (num(form, 'partsCost') == null && num(form, 'laborCost') == null
-        ? null
-        : (num(form, 'partsCost') ?? 0) + (num(form, 'laborCost') ?? 0)),
-    counterpartyId: /^\d+$/.test(String(form.get('counterpartyId') ?? ''))
-      ? Number(form.get('counterpartyId'))
-      : null,
-    comment: str(form, 'comment'),
-  };
-  const incident = id
-    ? await prisma.vehicleIncident.update({ where: { id }, data })
-    : await prisma.vehicleIncident.create({ data: { ...data, vehicleId } });
+  const text = (k: string) => String(form.get(k) ?? '');
+  const day = text('date').trim();
+  const status = text('status');
+  const r = await recordData({
+    title: text('title'),
+    // no date yet → can't be done, keep it as a plan
+    status: status === 'done' && !day ? 'planned' : status,
+    date: day,
+    mileage: text('mileage'),
+    partsCost: text('partsCost'),
+    laborCost: text('laborCost'),
+    total: text('total'),
+    counterpartyId: text('counterpartyId'),
+    comment: text('comment'),
+  });
+  if ('error' in r) throw new Error(r.error);
+  if (!id) {
+    const created = await prisma.vehicleIncident.create({
+      data: { ...r.data, vehicleId },
+    });
+    revalidatePath(`/garage/${vehicleId}`);
+    redirect(`/garage/${vehicleId}/records/${created.id}`);
+  }
+  const prev = await prisma.vehicleIncident.findUniqueOrThrow({
+    where: { id },
+  });
+  await prisma.vehicleIncident.update({
+    where: { id },
+    data: { ...r.data, noticedDate: noticedDate(prev, r.data.status) },
+  });
   revalidatePath(`/garage/${vehicleId}`);
-  if (!id) redirect(`/garage/${vehicleId}/records/${incident.id}`);
   revalidatePath(`/garage/${vehicleId}/records/${id}`);
 }
 
-/** To-do → done today (keeps everything else). */
+/** Planned or not fixed → done today (keeps everything else, incl. when a problem was noticed). */
 export async function completeIncident(form: FormData) {
   await requireUser();
   const id = Number(form.get('id'));
-  const i = await prisma.vehicleIncident.update({
+  const prev = await prisma.vehicleIncident.findUniqueOrThrow({
+    where: { id },
+  });
+  await prisma.vehicleIncident.update({
     where: { id },
     data: {
       status: 'done',
       date: new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'),
+      noticedDate: noticedDate(prev, 'done'),
     },
   });
-  revalidatePath(`/garage/${i.vehicleId}`);
-  revalidatePath(`/garage/${i.vehicleId}/records/${id}`);
+  revalidatePath(`/garage/${prev.vehicleId}`);
+  revalidatePath(`/garage/${prev.vehicleId}/records/${id}`);
 }
 
 export async function deleteIncident(form: FormData) {

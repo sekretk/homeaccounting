@@ -15,6 +15,8 @@ export type VehicleStats = {
   servicePerKm: number | null;
   doneCount: number;
   plannedCount: number;
+  /** problems noticed but not fixed */
+  openCount: number;
   first: Date | null;
   last: Date | null;
   byYear: { year: number; total: number }[];
@@ -95,6 +97,7 @@ export function computeStats(
     servicePerKm: km ? serviceTotal / km : null,
     doneCount: done.length,
     plannedCount: incidents.filter((i) => i.status === 'planned').length,
+    openCount: incidents.filter((i) => i.status === 'open').length,
     first,
     last: lastIncident,
     byYear: [...years.entries()]

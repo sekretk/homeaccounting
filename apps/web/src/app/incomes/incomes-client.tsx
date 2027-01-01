@@ -26,12 +26,8 @@ import {
   type IncomeRow,
 } from '@/lib/incomes/types';
 import { cn } from '@/lib/utils';
-import {
-  createIncome,
-  deleteIncome,
-  updateIncomeField,
-  type IncomeInput,
-} from './actions';
+import { createIncome, deleteIncome, updateIncomeField } from './actions';
+import type { IncomeInput } from '@/lib/incomes/input';
 
 const fmt = (n: number | null, digits = 2) =>
   n == null
@@ -461,7 +457,7 @@ export function IncomesClient({
   return (
     <>
       <AddIncome onAdded={list.add} />
-      <Card className="gap-0 py-0">
+      <Card className="gap-0 overflow-clip py-0">
         {groups.map((g) => (
           <section key={g.day}>
             <header className="sticky top-12 z-10 flex justify-between border-b bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground md:top-0">

@@ -64,6 +64,10 @@ Passwords (scrypt-hashed, min 10 chars, 5 failed attempts → 15 min lockout):
 - Google: `https://homeaccounting.boysthings.top/api/auth/callback/google`
 - Yandex: `https://homeaccounting.boysthings.top/api/auth/callback/yandex` (scopes: `login:email`, `login:info`, `login:avatar`)
 
+## API
+
+Scripts and shortcuts can use `/api/v1` with a personal key from **Account → API keys**: see [docs/api.md](docs/api.md).
+
 ## Release
 
 Every merge to `main` runs **Release**: build `linux/amd64` image → push to GHCR → `helm upgrade --atomic`.

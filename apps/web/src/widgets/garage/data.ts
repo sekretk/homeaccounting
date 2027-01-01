@@ -15,6 +15,7 @@ export type GarageWidget = {
     maintenancePerKm: number | null;
     kmPerMonth: number | null;
     todos: number;
+    notFixed: number;
   }[];
 };
 
@@ -46,6 +47,7 @@ export async function loadGarage(): Promise<GarageWidget> {
         maintenancePerKm: s.servicePerKm,
         kmPerMonth: s.kmPerMonth,
         todos: s.plannedCount,
+        notFixed: s.openCount,
       };
     }),
   };

@@ -13,6 +13,13 @@ export type ExpenseRow = {
   counterparty: { id: number; name: string } | null;
   bank: { id: number; name: string } | null;
   project: { id: number; name: string; color: string } | null;
+  /** linked garage record (vehicle_incidents) */
+  record: {
+    id: number;
+    title: string;
+    vehicleId: number;
+    vehicle: string;
+  } | null;
 };
 
 const include = {
@@ -20,6 +27,14 @@ const include = {
   counterparty: true,
   bank: true,
   project: true,
+  incident: {
+    select: {
+      id: true,
+      title: true,
+      vehicleId: true,
+      vehicle: { select: { name: true } },
+    },
+  },
 } as const;
 type WithRelations = Awaited<
   ReturnType<
@@ -44,6 +59,14 @@ export function toRow(e: WithRelations): ExpenseRow {
           id: e.project.id,
           name: e.project.name,
           color: projectColor(e.project),
+        }
+      : null,
+    record: e.incident
+      ? {
+          id: e.incident.id,
+          title: e.incident.title,
+          vehicleId: e.incident.vehicleId,
+          vehicle: e.incident.vehicle.name,
         }
       : null,
   };

@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { prisma } from '@homeaccounting/db';
 import {
@@ -19,6 +20,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ApiKeys } from './api-keys';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,9 +63,17 @@ export default async function AccountPage({
   const { id } = await requireUser();
   const user = await prisma.user.findUniqueOrThrow({
     where: { id },
-    include: { accounts: { select: { provider: true } } },
+    include: {
+      accounts: { select: { provider: true } },
+      apiKeys: { orderBy: { id: 'desc' } },
+    },
   });
   const { m } = await searchParams;
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${host}`;
+  const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+  const now = new Date();
   const methods = [
     ...user.accounts.map((a) => a.provider),
     ...(user.passwordHash ? ['password'] : []),
@@ -153,6 +163,18 @@ export default async function AccountPage({
             </form>
           </CardContent>
         </Card>
+        <ApiKeys
+          origin={origin}
+          keys={user.apiKeys.map((k) => ({
+            id: k.id,
+            name: k.name,
+            prefix: k.prefix,
+            scope: k.scope,
+            expires: day(k.expiresAt),
+            expired: !!k.expiresAt && k.expiresAt <= now,
+            lastUsed: day(k.lastUsedAt),
+          }))}
+        />
       </div>
     </>
   );

@@ -57,9 +57,14 @@ export function GarageWidget() {
               <div className="truncate text-xs text-muted-foreground">
                 {v.model}
               </div>
+              {v.notFixed > 0 && (
+                <div className="text-xs text-destructive">
+                  {v.notFixed} not fixed
+                </div>
+              )}
               {v.todos > 0 && (
                 <div className="text-xs text-muted-foreground">
-                  {v.todos} to-do{v.todos > 1 ? 's' : ''}
+                  {v.todos} planned
                 </div>
               )}
             </div>

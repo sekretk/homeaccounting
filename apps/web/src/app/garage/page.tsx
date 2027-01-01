@@ -104,11 +104,19 @@ export default async function VehiclesPage({
                     <div className="tabular-nums">{day(s.last)}</div>
                   </div>
                   <div>
-                    <div className="text-muted-foreground">Planned</div>
-                    <div>
-                      {s.plannedCount ? (
-                        <Badge variant="secondary">{s.plannedCount} open</Badge>
-                      ) : (
+                    <div className="text-muted-foreground">To do</div>
+                    <div className="flex flex-wrap gap-1">
+                      {s.openCount > 0 && (
+                        <Badge variant="destructive">
+                          {s.openCount} not fixed
+                        </Badge>
+                      )}
+                      {s.plannedCount > 0 && (
+                        <Badge variant="secondary">
+                          {s.plannedCount} planned
+                        </Badge>
+                      )}
+                      {!s.openCount && !s.plannedCount && (
                         <span className="text-muted-foreground">—</span>
                       )}
                     </div>

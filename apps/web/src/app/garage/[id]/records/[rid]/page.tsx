@@ -1,7 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@homeaccounting/db';
-import { ChevronLeft, Link2, Search, Trash2, Unlink } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  Link2,
+  Search,
+  Trash2,
+  Unlink,
+} from 'lucide-react';
 import { requireUser } from '@/auth';
 import { PageHeader } from '@/components/app-shell';
 import { SubmitButton } from '@/components/submit-button';
@@ -16,11 +23,22 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { day, rub, rubExact } from '@/lib/format';
-import { deleteIncident, linkExpense, unlinkExpense } from '../../../actions';
+import { RECORD_STATUS_LABEL, recordStatus } from '@/lib/records-shared';
+import {
+  completeIncident,
+  deleteIncident,
+  linkExpense,
+  unlinkExpense,
+} from '../../../actions';
 import { IncidentForm } from '../../../incident-form';
 
 export const dynamic = 'force-dynamic';
 
+const STATUS_BADGE = {
+  done: 'default',
+  open: 'destructive',
+  planned: 'secondary',
+} as const;
 const DAY = 24 * 60 * 60 * 1000;
 
 export default async function IncidentPage({
@@ -41,6 +59,7 @@ export default async function IncidentPage({
     },
   });
   if (!incident) notFound();
+  const status = recordStatus(incident.status);
 
   // Candidates to link: around the incident date (default ±30 days) and/or matching text.
   const sp = await searchParams;
@@ -84,17 +103,28 @@ export default async function IncidentPage({
         title={incident.title}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            {incident.status === 'planned' ? (
-              <Badge variant="secondary">to-do</Badge>
-            ) : (
-              <Badge>done</Badge>
-            )}
+            <Badge variant={STATUS_BADGE[status]}>
+              {RECORD_STATUS_LABEL[status]}
+            </Badge>
+            {incident.date && status === 'open' && 'noticed '}
+            {incident.date && status === 'planned' && 'due '}
             {day(incident.date)}
+            {incident.noticedDate && ` · noticed ${day(incident.noticedDate)}`}
             {incident.mileage
               ? ` · ${incident.mileage.toLocaleString('en-US')} km`
               : ''}
             {incident.total != null && ` · logged ${rub(incident.total)}`}
           </span>
+        }
+        actions={
+          status !== 'done' && (
+            <form action={completeIncident}>
+              <input type="hidden" name="id" value={incident.id} />
+              <SubmitButton className="h-10 md:h-8">
+                <Check /> {status === 'open' ? 'Fixed today' : 'Done today'}
+              </SubmitButton>
+            </form>
+          )
         }
       />
 
