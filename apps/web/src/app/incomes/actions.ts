@@ -3,7 +3,7 @@
 import { prisma } from '@homeaccounting/db';
 import { requireUser } from '@/auth';
 import { incomeData, type IncomeInput } from '@/lib/incomes/input';
-import { incomeRow, type IncomeRow } from '@/lib/incomes/query';
+import { incomeInput, incomeRow, type IncomeRow } from '@/lib/incomes/query';
 
 type Result = { ok: true; row: IncomeRow } | { ok: false; error: string };
 
@@ -25,18 +25,10 @@ export async function updateIncomeField(
 ): Promise<Result> {
   await requireUser();
   const cur = await incomeRow(id);
-  const input: IncomeInput = {
-    date: cur.date,
-    description: cur.description,
-    sourceId: cur.source ? String(cur.source.id) : '',
-    currency: cur.currency,
-    amount: cur.amount == null ? '' : String(cur.amount),
-    rate: cur.rate == null ? '' : String(cur.rate),
-    taxRate: cur.taxRate == null ? '' : String(cur.taxRate),
-    comment: cur.comment ?? '',
-    [field]: value,
-  };
-  const r = await incomeData(input);
+  const r = await incomeData(
+    { ...incomeInput(cur), [field]: value },
+    cur.source?.id,
+  );
   if ('error' in r) return { ok: false, error: r.error };
   await prisma.income.update({ where: { id }, data: r.data });
   return { ok: true, row: await incomeRow(id) };

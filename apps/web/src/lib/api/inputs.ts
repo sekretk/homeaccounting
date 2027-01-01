@@ -1,4 +1,5 @@
 import type { ExpenseInput } from '@/lib/expenses/input';
+import type { IncomeInput } from '@/lib/incomes/input';
 import type { RecordInput } from '@/lib/records';
 import { ref, type Body } from './route';
 
@@ -30,6 +31,25 @@ export async function toExpenseInput(b: Body): Promise<Partial<ExpenseInput>> {
         ? 'none'
         : await ref('project', b.project);
   if (b.record !== undefined) out.recordId = b.record || 'none';
+  return out;
+}
+
+const INCOME_TEXT = [
+  'date',
+  'description',
+  'currency',
+  'amount',
+  'rate',
+  'taxRate',
+  'comment',
+] as const;
+export const API_INCOME_FIELDS = [...INCOME_TEXT, 'source'] as const;
+
+/** API body → the income form's fields, only the given ones. */
+export async function toIncomeInput(b: Body): Promise<Partial<IncomeInput>> {
+  const out: Partial<IncomeInput> = {};
+  for (const k of INCOME_TEXT) if (b[k] !== undefined) out[k] = b[k];
+  if (b.source !== undefined) out.sourceId = await ref('source', b.source);
   return out;
 }
 

@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { isScope, SCOPE_LABEL } from '@/lib/api/scopes';
 import {
   createApiKey,
   revokeApiKey,
@@ -68,7 +69,7 @@ function KeyRow({ row }: { row: ApiKeyRow }) {
         <div className="flex items-center gap-2">
           <span className="truncate font-medium">{row.name}</span>
           <Badge variant={row.scope === 'write' ? 'default' : 'secondary'}>
-            {row.scope === 'write' ? 'read & write' : 'read only'}
+            {isScope(row.scope) ? SCOPE_LABEL[row.scope] : row.scope}
           </Badge>
           {row.expired && <Badge variant="destructive">expired</Badge>}
         </div>
@@ -100,10 +101,17 @@ const ENDPOINTS = [
   ['GET, POST', '/expenses'],
   ['GET, PATCH, DELETE', '/expenses/:id'],
   ['GET, POST', '/incomes'],
+  ['GET, PATCH, DELETE', '/incomes/:id'],
+  ['GET', '/reports/expenses'],
+  ['GET', '/reports/incomes'],
+  ['GET', '/reports/balance'],
+  ['GET', '/reports/vehicles'],
   ['GET', '/dictionaries'],
+  ['POST', '/dictionaries/:kind'],
+  ['PATCH', '/dictionaries/:kind/:id'],
   ['GET', '/vehicles'],
   ['GET, POST', '/vehicles/:id/records'],
-  ['GET, PATCH', '/records/:id'],
+  ['GET, PATCH, DELETE', '/records/:id'],
 ];
 
 /** Personal API keys: list, create (shown once), revoke, and a short how-to. */
@@ -166,7 +174,8 @@ export function ApiKeys({
                   className="[&>select]:h-10 md:[&>select]:h-8"
                 >
                   <option value="read">Read only</option>
-                  <option value="write">Read & write</option>
+                  <option value="add">Read & add</option>
+                  <option value="write">Full access</option>
                 </NativeSelect>
               </div>
               <div className="grid gap-1.5">
@@ -184,6 +193,9 @@ export function ApiKeys({
                 </NativeSelect>
               </div>
             </div>
+            <p className="text-xs text-muted-foreground">
+              “Read & add” creates entries but can’t change or delete anything.
+            </p>
             {state.error && (
               <p className="text-sm text-destructive">{state.error}</p>
             )}

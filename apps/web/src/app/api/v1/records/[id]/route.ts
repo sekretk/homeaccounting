@@ -62,3 +62,9 @@ export const PATCH = apiRoute<P>('write', async ({ req, params }) => {
   });
   return one(id);
 });
+
+/** Linked expenses stay, only the link goes. */
+export const DELETE = apiRoute<P>('write', async ({ params }) => {
+  await prisma.vehicleIncident.delete({ where: { id: intId(params.id) } });
+  return { ok: true };
+});

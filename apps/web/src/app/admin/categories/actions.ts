@@ -3,28 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
 import { requireUser } from '@/auth';
+import { checkParent } from '@/lib/two-levels';
 
 type Result = { ok: true } | { ok: false; error: string };
-
-/**
- * Categories have two levels only: a parent must be a root category, and a category that has
- * sub-categories can't become a sub-category itself.
- */
-async function checkParent(
-  id: number | null,
-  parentId: number | null,
-): Promise<string | null> {
-  if (parentId == null) return null;
-  if (id != null && parentId === id)
-    return 'A category cannot be its own parent';
-  const parent = await prisma.category.findUnique({ where: { id: parentId } });
-  if (!parent) return 'Parent not found';
-  if (parent.parentId != null)
-    return 'Only top-level categories can have sub-categories';
-  if (id != null && (await prisma.category.count({ where: { parentId: id } })))
-    return 'This category has sub-categories, so it must stay top-level';
-  return null;
-}
 
 export async function createCategory(input: {
   name: string;
@@ -35,7 +16,7 @@ export async function createCategory(input: {
   const name = input.name.trim();
   if (!name) return { ok: false, error: 'Name is required' };
   const parentId = /^\d+$/.test(input.parentId) ? Number(input.parentId) : null;
-  const err = await checkParent(null, parentId);
+  const err = await checkParent('category', null, parentId);
   if (err) return { ok: false, error: err };
   try {
     await prisma.category.create({
@@ -66,7 +47,7 @@ export async function updateCategoryField(
     return { ok: true };
   } else {
     const parentId = /^\d+$/.test(value) ? Number(value) : null;
-    const err = await checkParent(id, parentId);
+    const err = await checkParent('category', id, parentId);
     if (err) return { ok: false, error: err };
     data = { parentId };
   }

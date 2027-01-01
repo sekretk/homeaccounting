@@ -1,12 +1,19 @@
 # HTTP API (`/api/v1`)
 
 For scripts, phone shortcuts and assistants. Why it is built this way:
-[decision 0006](../.agents/decisions/0006-personal-api-keys.md).
+decisions [0006](../.agents/decisions/0006-personal-api-keys.md) and
+[0008](../.agents/decisions/0008-api-reports-scopes-idempotency.md).
 
 ## Key
 
 Create one in the app: **Account → API keys** (tap your email in the menu). The key is shown once.
-Use one key per tool, read-only unless it has to add or change data. Revoking works immediately.
+Use one key per tool, with the lowest access that does the job. Revoking works immediately.
+
+| Access | Can do |
+|---|---|
+| Read only | every GET, including reports |
+| Read & add | also create expenses, incomes and garage records; can't change or delete anything |
+| Full access | also change, delete, and manage dictionaries |
 
 ```bash
 export HA_KEY=ha_…
@@ -15,13 +22,17 @@ export HA=https://homeaccounting.boysthings.top/api/v1
 # what names can I use?
 curl -H "Authorization: Bearer $HA_KEY" $HA/dictionaries
 
-# add an expense
+# add an expense; safe to repeat with the same Idempotency-Key
 curl $HA/expenses -H "Authorization: Bearer $HA_KEY" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 2027-01-01-oil-4200" \
   -d '{"description":"Oil","amount":4200,"category":"car","counterparty":"Garage Ltd","record":12}'
 
 # filters; let curl encode non-Latin names
 curl -G $HA/expenses -H "Authorization: Bearer $HA_KEY" \
   -d from=2026-12-01 -d to=2026-12-31 --data-urlencode "category=авто"
+
+# spending per month and top-level category
+curl "$HA/reports/expenses?from=2026-01-01&groupBy=month,topCategory" -H "Authorization: Bearer $HA_KEY"
 ```
 
 ## Endpoints
@@ -30,13 +41,26 @@ curl -G $HA/expenses -H "Authorization: Bearer $HA_KEY" \
 |---|---|---|
 | `/expenses` | GET, POST | GET: newest first, `limit` (1–200, default 50), `cursor` = previous `nextCursor` |
 | `/expenses/:id` | GET, PATCH, DELETE | PATCH changes only the given fields |
-| `/incomes` | GET, POST | GET: `limit`, `cursor` |
-| `/dictionaries` | GET | categories, counterparties, banks, projects, income sources |
+| `/incomes` | GET, POST | GET: `from`, `to`, `q`, `source`, `limit`, `cursor` |
+| `/incomes/:id` | GET, PATCH, DELETE | the ruble value and tax are recomputed |
+| `/reports/expenses` | GET | expense filters + `groupBy` |
+| `/reports/incomes` | GET | income filters + `groupBy` |
+| `/reports/balance` | GET | `from`, `to`; income − expenses, in total and per month |
+| `/reports/vehicles` | GET | service totals, cost per month / km, not fixed and planned counts |
+| `/dictionaries` | GET | active categories, counterparties, banks, projects, income sources |
+| `/dictionaries/:kind` | POST | kind: `categories`, `projects`, `counterparties`, `banks`, `sources` |
+| `/dictionaries/:kind/:id` | PATCH | rename, move, archive / restore |
 | `/vehicles` | GET | |
 | `/vehicles/:id/records` | GET, POST | GET: `status=done\|open\|planned` |
-| `/records/:id` | GET, PATCH | includes the linked expenses |
+| `/records/:id` | GET, PATCH, DELETE | includes the linked expenses; deleting keeps them |
 
-GET needs any key; the other methods need a **read & write** key.
+GET needs any key, POST **read & add** (dictionaries: **full access**), PATCH and DELETE **full access**.
+
+**Reports** cover all matching rows, not a page. `groupBy` takes one or two of `month`, `year`,
+`category`, `topCategory` (sub-categories rolled up), `counterparty`, `bank`, `project` for expenses;
+`month`, `year`, `source`, `currency` for incomes. Without it you get only the totals. In expense
+reports `sumAdjusted` (amount × coefficient) is the household's share, the figure the app shows in its
+totals; `sum` is what was paid. Periods are sorted oldest first, other groups largest first.
 
 **Expense fields**
 
@@ -61,10 +85,22 @@ GET needs any key; the other methods need a **read & write** key.
 `PATCH {"status":"done"}` marks it done today; for an `open` record the original date is kept in
 `noticedDate`.
 
-Dictionary values are given by **id or name** (any case) and must already exist (Admin adds new ones).
+Dictionary values are given by **id or name** (any case) and must already exist: an unknown name is an
+error, never a new entry.
+
+**Dictionary fields**: `name`, `parent` (categories and projects, two levels; `null` = top level),
+`archived` (`true` / `false`, PATCH only; for projects it means finished). Archived entries stay on
+existing data but can't be used for new entries. There is no delete.
+
+## Retries
+
+Send an `Idempotency-Key` header (any text up to 200 characters, one per entry you mean to create)
+with every POST. Repeating the request with the same key within 30 days returns the first answer with
+`Idempotent-Replayed: true` instead of creating a duplicate. Without the header every POST creates.
 
 ## Errors
 
 `{ "error": "…" }` with 400 (bad or unknown field/parameter), 401 (no, wrong, revoked or expired key),
-403 (read-only key), 404, 500. There is no duplicate protection: if a POST timed out, check with GET
-before sending it again.
+403 (the key's access is too low), 404, 409 (the name exists already, or a request with this
+Idempotency-Key is running or was interrupted: check with GET), 422 (Idempotency-Key reused for other
+data), 500.

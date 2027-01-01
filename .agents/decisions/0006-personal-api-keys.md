@@ -1,6 +1,6 @@
 # 0006 — Personal API keys and a versioned HTTP API
 
-- **Status:** Accepted
+- **Status:** Accepted — extended 2027-01-01 by [0008](0008-api-reports-scopes-idempotency.md): `add` scope, idempotency keys, dictionary management with full access
 - **Date:** 2027-01-01
 - **Related:** [0002](0002-operator-import-api.md) (operator import, unchanged), [docs/api.md](../../docs/api.md)
 

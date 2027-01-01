@@ -1,7 +1,8 @@
-import { prisma } from '@homeaccounting/db';
+import { prisma, type Prisma } from '@homeaccounting/db';
 import { projectColor } from '@/lib/colors';
 import { EXPENSES_PAGE_SIZE } from '@/lib/config';
 
+import type { IncomeInput } from './input';
 import { CURRENCIES, type Currency, type IncomeRow } from './types';
 
 export {
@@ -56,8 +57,10 @@ export function toIncomeRow(i: WithSource): IncomeRow {
 export async function incomePage(
   cursor?: string | null,
   limit = EXPENSES_PAGE_SIZE,
+  where: Prisma.IncomeWhereInput = {},
 ) {
   const rows = await prisma.income.findMany({
+    where,
     orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     include,
     take: limit + 1,
@@ -68,6 +71,18 @@ export async function incomePage(
     nextCursor: rows.length > limit ? rows[limit - 1].id : null,
   };
 }
+
+/** An existing income as form input, to change some fields and validate the whole again. */
+export const incomeInput = (r: IncomeRow): IncomeInput => ({
+  date: r.date,
+  description: r.description,
+  sourceId: r.source ? String(r.source.id) : '',
+  currency: r.currency,
+  amount: r.amount == null ? '' : String(r.amount),
+  rate: r.rate == null ? '' : String(r.rate),
+  taxRate: r.taxRate == null ? '' : String(r.taxRate),
+  comment: r.comment ?? '',
+});
 
 export async function incomeRow(id: string) {
   return toIncomeRow(

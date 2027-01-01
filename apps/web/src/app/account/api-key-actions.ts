@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
 import { requireUser } from '@/auth';
 import { newApiKey } from '@/lib/api/keys';
+import { isScope } from '@/lib/api/scopes';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Allowed lifetimes in days; "never" = no expiry. */
@@ -23,8 +24,7 @@ export async function createApiKey(
   const days = String(form.get('expires') ?? '');
   if (!name || name.length > 60)
     return { error: 'Name is required (up to 60 characters)' };
-  if (scope !== 'read' && scope !== 'write')
-    return { error: 'Choose what the key can do' };
+  if (!isScope(scope)) return { error: 'Choose what the key can do' };
   if (!LIFETIMES.includes(days)) return { error: 'Choose an expiry' };
   if ((await prisma.apiKey.count({ where: { userId } })) >= MAX_KEYS)
     return { error: `You have ${MAX_KEYS} keys already; revoke one first` };
