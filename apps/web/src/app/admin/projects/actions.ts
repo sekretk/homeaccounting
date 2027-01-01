@@ -3,29 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@homeaccounting/db';
 import { requireUser } from '@/auth';
+import { checkParent } from '@/lib/two-levels';
 import { randomColor } from '@/lib/colors';
 
 type Result = { ok: true } | { ok: false; error: string };
-
-/**
- * Projects have two levels only: a parent must be a root project, and a project that has
- * sub-projects can't become a sub-project itself.
- */
-async function checkParent(
-  id: number | null,
-  parentId: number | null,
-): Promise<string | null> {
-  if (parentId == null) return null;
-  if (id != null && parentId === id)
-    return 'A project cannot be its own parent';
-  const parent = await prisma.project.findUnique({ where: { id: parentId } });
-  if (!parent) return 'Parent not found';
-  if (parent.parentId != null)
-    return 'Only top-level projects can have sub-projects';
-  if (id != null && (await prisma.project.count({ where: { parentId: id } })))
-    return 'This project has sub-projects, so it must stay top-level';
-  return null;
-}
 
 export async function createProject(input: {
   name: string;
@@ -36,7 +17,7 @@ export async function createProject(input: {
   const name = input.name.trim();
   if (!name) return { ok: false, error: 'Name is required' };
   const parentId = /^\d+$/.test(input.parentId) ? Number(input.parentId) : null;
-  const err = await checkParent(null, parentId);
+  const err = await checkParent('project', null, parentId);
   if (err) return { ok: false, error: err };
   try {
     await prisma.project.create({
@@ -69,7 +50,7 @@ export async function updateProjectField(
     data = { description: value.trim() || null };
   } else {
     const parentId = /^\d+$/.test(value) ? Number(value) : null;
-    const err = await checkParent(id, parentId);
+    const err = await checkParent('project', id, parentId);
     if (err) return { ok: false, error: err };
     data = { parentId };
   }

@@ -37,7 +37,7 @@ export const GET = apiRoute<P>('read', async ({ url, params }) => {
 
 /** POST: only title is required. Status defaults to done; done and open records to today's date. */
 export const POST = apiRoute<P>(
-  'write',
+  'add',
   async ({ req, params }) => {
     const id = await vehicleId(params);
     const input = await toRecordInput(await readBody(req, API_RECORD_FIELDS));

@@ -28,6 +28,7 @@ model User {
   expenses      Expense[]
   incomes       Income[]
   apiKeys       ApiKey[]
+  apiRequests   ApiRequest[]
 
   @@map("users")
 }
@@ -41,7 +42,7 @@ model ApiKey {
   prefix     String
   /// SHA-256 (hex) of the whole key
   hash       String    @unique
-  /// read | write (write includes read)
+  /// read | add (read + create entries) | write (everything)
   scope      String    @default("read")
   /// null = never expires
   expiresAt  DateTime? @map("expires_at")
@@ -51,6 +52,21 @@ model ApiKey {
 
   @@index([userId])
   @@map("api_keys")
+}
+
+/// POSTs to /api/v1 sent with an Idempotency-Key: a retry gets the first answer instead of a duplicate (ADR 0008).
+model ApiRequest {
+  userId      String   @map("user_id")
+  key         String
+  /// SHA-256 of path + body: the same key with other data is an error
+  fingerprint String
+  /// null = still running, or interrupted with an unknown outcome
+  response    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("api_requests")
 }
 
 model Account {

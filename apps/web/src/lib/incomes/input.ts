@@ -21,9 +21,13 @@ const num = (v: string) => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-/** Validate the whole income and map it onto the DB columns (per-currency amount/rate + ruble value). */
+/**
+ * Validate the whole income and map it onto the DB columns (per-currency amount/rate + ruble value).
+ * `currentSourceId`: when editing, the source it already has stays valid even if archived since.
+ */
 export async function incomeData(
   input: IncomeInput,
+  currentSourceId?: number,
 ): Promise<{ data: Record<string, unknown> } | { error: string }> {
   const date = input.date?.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? ''))
@@ -34,9 +38,10 @@ export async function incomeData(
     : null;
   if (
     sourceId == null ||
-    !(await prisma.incomeSource.count({
-      where: { id: sourceId, archived: false },
-    }))
+    (sourceId !== currentSourceId &&
+      !(await prisma.incomeSource.count({
+        where: { id: sourceId, archived: false },
+      })))
   )
     return { error: 'Choose a source from the list' };
   const currency = input.currency as Currency;

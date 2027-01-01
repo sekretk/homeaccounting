@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '@homeaccounting/db';
 import { isAllowed } from '@/auth';
+import { isScope } from './scopes';
 
 /** Personal API keys for /api/v1 (ADR 0006). */
-export type ApiScope = 'read' | 'write';
+export type { ApiScope } from './scopes';
 
 const HEADER = /^Bearer +(ha_[A-Za-z0-9_-]{43})$/i;
 /** Don't write last_used_at on every request. */
@@ -26,7 +27,7 @@ export async function authenticateKey(req: Request) {
     include: { user: { select: { id: true, email: true } } },
   });
   const now = Date.now();
-  if (!row || !isAllowed(row.user.email)) return null;
+  if (!row || !isScope(row.scope) || !isAllowed(row.user.email)) return null;
   if (row.expiresAt && row.expiresAt.getTime() <= now) return null;
   if (!row.lastUsedAt || now - row.lastUsedAt.getTime() > TOUCH_MS)
     // updateMany: no error if the key is revoked at this very moment
@@ -34,5 +35,5 @@ export async function authenticateKey(req: Request) {
       where: { id: row.id },
       data: { lastUsedAt: new Date(now) },
     });
-  return { userId: row.user.id, scope: row.scope as ApiScope };
+  return { userId: row.user.id, scope: row.scope };
 }

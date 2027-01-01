@@ -1,28 +1,27 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@homeaccounting/db';
-import { authenticateKey, type ApiScope } from './keys';
+import { ApiError } from './errors';
+import { once } from './idempotency';
+import { authenticateKey } from './keys';
+import { SCOPE_LABEL, scopeAllows, type ApiScope } from './scopes';
 
-/** Thrown by v1 handlers → `{ error }` with this status. */
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 type Ctx<P> = { req: Request; url: URL; params: P; userId: string };
 
-const json = (body: unknown, status = 200) =>
+const json = (
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+) =>
   NextResponse.json(body, {
     status,
-    headers: { 'Cache-Control': 'no-store' },
+    headers: { 'Cache-Control': 'no-store', ...headers },
   });
 
 /**
  * Wrap a /api/v1 handler: API key only (never the browser session, so there is no CSRF surface),
- * scope check, JSON errors.
+ * scope check, JSON errors, at-most-once POSTs with an Idempotency-Key.
  */
 export function apiRoute<P = object>(
   scope: ApiScope,
@@ -33,15 +32,24 @@ export function apiRoute<P = object>(
     try {
       const key = await authenticateKey(req);
       if (!key) throw new ApiError(401, 'Missing, unknown or expired API key');
-      if (scope === 'write' && key.scope !== 'write')
-        throw new ApiError(403, 'This API key is read-only');
+      if (!scopeAllows(key.scope, scope))
+        throw new ApiError(
+          403,
+          `This API key is "${SCOPE_LABEL[key.scope]}"; the request needs "${SCOPE_LABEL[scope]}"`,
+        );
       const ctx = {
         req,
         url: new URL(req.url),
         params: await params,
         userId: key.userId,
       };
-      return json(await handler(ctx), status);
+      if (req.method !== 'POST') return json(await handler(ctx), status);
+      const r = await once(req, key.userId, () => handler(ctx));
+      return json(
+        r.body,
+        status,
+        r.replayed ? { 'Idempotent-Replayed': 'true' } : {},
+      );
     } catch (e) {
       if (e instanceof ApiError) return json({ error: e.message }, e.status);
       if ((e as { code?: string }).code === 'P2025')
@@ -77,8 +85,17 @@ export async function readBody(
         400,
         `Unknown field "${k}". Allowed: ${allowed.join(', ')}`,
       );
-    if (v !== null && typeof v !== 'string' && typeof v !== 'number')
-      throw new ApiError(400, `"${k}" must be text, a number or null`);
+    const ok =
+      k === 'archived'
+        ? typeof v === 'boolean'
+        : v === null || typeof v === 'string' || typeof v === 'number';
+    if (!ok)
+      throw new ApiError(
+        400,
+        k === 'archived'
+          ? '"archived" must be true or false'
+          : `"${k}" must be text, a number or null`,
+      );
     out[k] = v === null ? '' : String(v);
   }
   return out;
