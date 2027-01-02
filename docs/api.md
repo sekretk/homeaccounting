@@ -104,3 +104,40 @@ with every POST. Repeating the request with the same key within 30 days returns 
 403 (the key's access is too low), 404, 409 (the name exists already, or a request with this
 Idempotency-Key is running or was interrupted: check with GET), 422 (Idempotency-Key reused for other
 data), 500.
+
+## MCP
+
+AI apps that speak the Model Context Protocol can connect to `https://homeaccounting.boysthings.top/api/mcp`
+(Streamable HTTP) with the same keys. The app must let you set a header; apps that only offer an OAuth
+sign-in can't connect. Why it is built this way: [0010](../.agents/decisions/0010-mcp-server.md).
+
+Claude Code (`--scope user` = in all projects; the key is saved in Claude Code's config file):
+
+```bash
+claude mcp add --scope user --transport http homeaccounting https://homeaccounting.boysthings.top/api/mcp \
+  --header "Authorization: Bearer $HA_KEY"
+```
+
+Apps configured with a JSON file usually take something like this; the exact field names differ:
+
+```json
+{
+  "mcpServers": {
+    "homeaccounting": {
+      "type": "http",
+      "url": "https://homeaccounting.boysthings.top/api/mcp",
+      "headers": { "Authorization": "Bearer ha_…" }
+    }
+  }
+}
+```
+
+| Access | Tools |
+|---|---|
+| Read only | `list_names`, `list_expenses`, `get_expense`, `list_incomes`, `get_income`, `list_vehicles`, `list_garage_records`, `get_garage_record`, `report_expenses`, `report_incomes`, `report_balance`, `report_vehicles` |
+| Read & add | also `add_expense`, `add_income`, `add_garage_record` |
+| Full access | also `update_expense`, `delete_expense`, `update_income`, `delete_income`, `update_garage_record`, `delete_garage_record`, `add_name`, `update_name` |
+
+An app sees only the tools its key allows. Fields mean the same as above. The `add_…` tools for entries
+require a `requestKey`, which works like `Idempotency-Key`. Tools that change or delete are marked as
+destructive, so the app can ask first; give a key full access only if you want that.

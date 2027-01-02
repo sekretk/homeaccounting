@@ -11,6 +11,7 @@
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
     "@homeaccounting/db": "*",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@tailwindcss/postcss": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
@@ -23,7 +24,8 @@
     "react-dom": "^19.3.1",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.5.0"
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
