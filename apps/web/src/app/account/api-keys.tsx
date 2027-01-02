@@ -131,6 +131,10 @@ export function ApiKeys({
   -H "Content-Type: application/json" \\
   -d '{"description":"Coffee","amount":250,
        "category":"…","counterparty":"…"}'`;
+  const mcp = `claude mcp add --scope user \\
+  --transport http homeaccounting \\
+  ${origin}/api/mcp \\
+  --header "Authorization: Bearer $HA_KEY"`;
   return (
     <Card className="min-w-0 md:col-span-2">
       <CardHeader>
@@ -222,6 +226,15 @@ export function ApiKeys({
             id. Fields and filters are described in <code>docs/api.md</code> in
             the repository.
           </p>
+          <p className="font-medium">AI apps (MCP)</p>
+          <p className="text-xs text-muted-foreground">
+            Apps that let you set a header can connect to{' '}
+            <code className="break-all">{origin}/api/mcp</code> with the same
+            key and see only what it allows. For Claude Code:
+          </p>
+          <pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
+            {mcp}
+          </pre>
         </div>
       </CardContent>
     </Card>

@@ -67,6 +67,7 @@ Passwords (scrypt-hashed, min 10 chars, 5 failed attempts → 15 min lockout):
 ## API
 
 Scripts and shortcuts can use `/api/v1` with a personal key from **Account → API keys**: see [docs/api.md](docs/api.md).
+AI apps can connect over MCP at `/api/mcp` with the same keys: [setup](docs/api.md#mcp).
 
 ## Investments
 
