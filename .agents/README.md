@@ -41,3 +41,4 @@ supersede it with a new one and link both ways.
 | [0006](decisions/0006-personal-api-keys.md) | Personal API keys (hashed, scoped, expiring) for a separate `/api/v1`; operator import stays loopback-only | Accepted |
 | [0007](decisions/0007-not-fixed-records-and-expense-link.md) | Garage records can be "not fixed" (`open`); expenses pick an optional garage record | Accepted |
 | [0008](decisions/0008-api-reports-scopes-idempotency.md) | API v1: server-side reports, read / add / full access, `Idempotency-Key`, dictionary management | Accepted |
+| [0009](decisions/0009-investments.md) | Investments: recorded surplus is never recalculated; daily T-Invest update by a CronJob that calls the app; token only in the cluster | Accepted |

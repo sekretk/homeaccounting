@@ -10,6 +10,7 @@ import {
   Menu,
   Receipt,
   Settings,
+  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,12 @@ const NAV = [
     match: '/reports',
     label: 'Reports',
     icon: BarChart3,
+  },
+  {
+    href: '/investments',
+    match: '/investments',
+    label: 'Investments',
+    icon: TrendingUp,
   },
   // Garage is reached from Admin → Vehicles (and the Overview garage widget)
   {

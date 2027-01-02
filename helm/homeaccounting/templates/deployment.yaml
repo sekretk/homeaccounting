@@ -28,6 +28,8 @@ spec:
             - secretRef: { name: {{ .Values.authSecret }}, optional: true }
             # IMPORT_API_KEY — set/rotated with scripts/import-key.sh (kubectl), never in git or GitHub
             - secretRef: { name: {{ .Values.importSecret }}, optional: true }
+            # TINVEST_TOKEN, TINVEST_ACCOUNT_ID, INVESTMENTS_JOB_KEY — set with scripts/tinvest-key.mjs
+            - secretRef: { name: {{ .Values.investments.secret }}, optional: true }
           readinessProbe:
             httpGet: { path: /api/health, port: http }
             periodSeconds: 10

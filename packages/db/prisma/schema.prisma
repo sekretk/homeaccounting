@@ -365,3 +365,41 @@ model VehicleIncident {
   @@index([vehicleId, date])
   @@map("vehicle_incidents")
 }
+
+// ---------- Investments (ADR 0009) ----------
+
+/// Cash paid into the ИИС and dividends received in a calendar month.
+model InvestmentMonth {
+  /// YYYY-MM
+  month     String  @id
+  input     Decimal @default(0) @db.Decimal(14, 2)
+  dividends Decimal @default(0) @db.Decimal(14, 2)
+  note      String?
+
+  @@map("investment_months")
+}
+
+/// Portfolio value at a moment. `surplus` is recorded, never recalculated (ADR 0009).
+model InvestmentSnapshot {
+  id        Int      @id @default(autoincrement())
+  takenAt   DateTime @unique @default(now()) @map("taken_at")
+  portfolio Decimal  @db.Decimal(14, 2)
+  surplus   Decimal  @db.Decimal(14, 2)
+  /// totals by asset type and positions, as shown on the page; null for imported history
+  details   Json?
+
+  @@map("investment_snapshots")
+}
+
+/// One row (id = 1): parameters of the comparison and the state of the last update.
+model InvestmentSettings {
+  id              Int       @id @default(1)
+  /// percent per year
+  mortgageRate    Decimal   @map("mortgage_rate") @db.Decimal(6, 3)
+  taxRefunds      Decimal   @default(0) @map("tax_refunds") @db.Decimal(14, 2)
+  lastAttemptAt   DateTime? @map("last_attempt_at")
+  /// null when the last attempt succeeded
+  lastError       String?   @map("last_error")
+
+  @@map("investment_settings")
+}
