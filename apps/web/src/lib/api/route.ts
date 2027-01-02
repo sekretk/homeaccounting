@@ -7,7 +7,14 @@ import { SCOPE_LABEL, scopeAllows, type ApiScope } from './scopes';
 
 export { ApiError };
 
-type Ctx<P> = { req: Request; url: URL; params: P; userId: string };
+type Ctx<P> = {
+  req: Request;
+  url: URL;
+  params: P;
+  userId: string;
+  /** access level of the key, for checks that depend on the values */
+  scope: ApiScope;
+};
 
 const json = (
   body: unknown,
@@ -42,6 +49,7 @@ export function apiRoute<P = object>(
         url: new URL(req.url),
         params: await params,
         userId: key.userId,
+        scope: key.scope,
       };
       if (req.method !== 'POST') return json(await handler(ctx), status);
       const r = await once(req, key.userId, () => handler(ctx));

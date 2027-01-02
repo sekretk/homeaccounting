@@ -1,6 +1,6 @@
 # 0010 — MCP server on top of API v1
 
-- **Status:** Accepted
+- **Status:** Accepted; "not in the API / MCP" superseded by [0011](0011-investments-in-api-and-mcp.md)
 - **Date:** 2027-01-02
 - **Related:** [0006](0006-personal-api-keys.md) (had put MCP off), [0008](0008-api-reports-scopes-idempotency.md), [docs/api.md](../../docs/api.md#mcp)
 

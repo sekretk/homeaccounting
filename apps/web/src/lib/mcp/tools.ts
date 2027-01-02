@@ -260,6 +260,15 @@ export const TOOLS: Tool[] = [
     input: {},
     call: () => ({ route: '/reports/vehicles' }),
   }),
+  tool({
+    name: 'report_investments',
+    title: 'Investment report',
+    description:
+      'The brokerage account (ИИС) compared with prepaying the mortgage with the same money: current portfolio value, positions, settings and every month, newest first. surplus = portfolio - paidIn + taxRefunds - interestSaved + dividends; positive means investing is ahead. Surpluses of past months were recorded at the time and are never recalculated. Figures are as of updatedAt; lastError is set if the last update failed.',
+    scope: 'read',
+    input: {},
+    call: () => ({ route: '/investments' }),
+  }),
 
   // ---------- add ----------
   tool({
@@ -308,6 +317,39 @@ export const TOOLS: Tool[] = [
       body,
       requestKey,
     }),
+  }),
+  tool({
+    name: 'add_investment_money',
+    title: 'Add money paid in or dividends',
+    description:
+      'Record money paid into the brokerage account and/or dividends. Amounts are added to what the month already has, and the note is appended. A negative amount corrects a mistake and needs a full access key. It only keeps the books: no money is moved.',
+    scope: 'add',
+    input: {
+      requestKey,
+      month: z
+        .string()
+        .regex(/^\d{4}-\d{2}$/)
+        .optional()
+        .describe('YYYY-MM, default: the current month'),
+      paidIn: z.number().optional().describe('rubles'),
+      dividends: z.number().optional().describe('rubles'),
+      note: z.string().max(500).optional(),
+    },
+    call: ({ requestKey, ...body }) => ({
+      route: '/investments/months',
+      method: 'POST',
+      body,
+      requestKey,
+    }),
+  }),
+  tool({
+    name: 'refresh_investments',
+    title: 'Update the portfolio from T-Invest',
+    description:
+      'Fetch the current portfolio from T-Invest and record it in the history, like "Update now" in the app. It runs by itself every day, so use it only when the user wants fresh figures. Can take up to 30 seconds. Then call report_investments.',
+    scope: 'add',
+    input: {},
+    call: () => ({ route: '/investments/refresh', method: 'POST' }),
   }),
 
   // ---------- change and delete ----------
@@ -448,5 +490,27 @@ export const TOOLS: Tool[] = [
       params: { kind, id: String(id) },
       body,
     }),
+  }),
+  tool({
+    name: 'update_investment_settings',
+    title: 'Change mortgage rate or tax refunds',
+    description:
+      'Change only the given fields. The current surplus is computed with them; recorded ones stay.',
+    scope: 'write',
+    destructive: true,
+    input: {
+      mortgageRate: z
+        .number()
+        .min(0)
+        .max(99)
+        .optional()
+        .describe('percent per year'),
+      taxRefunds: z
+        .number()
+        .min(0)
+        .optional()
+        .describe('rubles, total of all refunds so far'),
+    },
+    call: (body) => ({ route: '/investments/settings', method: 'PATCH', body }),
   }),
 ];

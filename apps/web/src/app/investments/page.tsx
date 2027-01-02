@@ -23,6 +23,7 @@ import {
   ledger,
   moscowMonth,
   moscowTime,
+  withMonthEnd,
 } from '@/lib/investments/calc';
 import { loadMonths, loadSettings } from '@/lib/investments/store';
 import {
@@ -91,17 +92,7 @@ export default async function InvestmentsPage() {
   const times = log.map((s) => s.time);
   const labels = log.map((s) => s.label);
 
-  // last snapshot of each month; change against the previous month that has one
-  const monthEnd = new Map(log.map((s) => [s.month, s]));
-  let prev: number | null = null;
-  const table = rows
-    .map((r) => {
-      const end = monthEnd.get(r.month);
-      const change = end && prev != null ? end.surplus - prev : null;
-      if (end) prev = end.surplus;
-      return { ...r, end, change };
-    })
-    .reverse();
+  const table = withMonthEnd(rows, log).reverse();
 
   return (
     <>

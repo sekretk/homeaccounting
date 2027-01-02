@@ -12,7 +12,7 @@ Use one key per tool, with the lowest access that does the job. Revoking works i
 | Access | Can do |
 |---|---|
 | Read only | every GET, including reports |
-| Read & add | also create expenses, incomes and garage records; can't change or delete anything |
+| Read & add | also create expenses, incomes and garage records, add investment money and refresh the portfolio; can't change or delete anything |
 | Full access | also change, delete, and manage dictionaries |
 
 ```bash
@@ -47,6 +47,10 @@ curl "$HA/reports/expenses?from=2026-01-01&groupBy=month,topCategory" -H "Author
 | `/reports/incomes` | GET | income filters + `groupBy` |
 | `/reports/balance` | GET | `from`, `to`; income − expenses, in total and per month |
 | `/reports/vehicles` | GET | service totals, cost per month / km, not fixed and planned counts |
+| `/investments` | GET | ИИС vs prepaying the mortgage: current figures, positions, settings, months |
+| `/investments/months` | POST | adds to the month: `month` (`YYYY-MM`, default current), `paidIn`, `dividends`, `note` |
+| `/investments/refresh` | POST | fetch the portfolio from T-Invest now and record it; no body, up to 30 s |
+| `/investments/settings` | PATCH | `mortgageRate` (% per year), `taxRefunds` (total) |
 | `/dictionaries` | GET | active categories, counterparties, banks, projects, income sources |
 | `/dictionaries/:kind` | POST | kind: `categories`, `projects`, `counterparties`, `banks`, `sources` |
 | `/dictionaries/:kind/:id` | PATCH | rename, move, archive / restore |
@@ -92,6 +96,11 @@ error, never a new entry.
 `archived` (`true` / `false`, PATCH only; for projects it means finished). Archived entries stay on
 existing data but can't be used for new entries. There is no delete.
 
+**Investments**: `surplus` = portfolio − paid in + tax refunds − interest saved + dividends; in `months` it is
+the value recorded by the last update of that month. Months follow Moscow time. A negative `paidIn` or
+`dividends` corrects a mistake and needs **full access**. If T-Invest can't be reached, a refresh answers 502
+and `lastError` tells why.
+
 ## Retries
 
 Send an `Idempotency-Key` header (any text up to 200 characters, one per entry you mean to create)
@@ -103,7 +112,7 @@ with every POST. Repeating the request with the same key within 30 days returns 
 `{ "error": "…" }` with 400 (bad or unknown field/parameter), 401 (no, wrong, revoked or expired key),
 403 (the key's access is too low), 404, 409 (the name exists already, or a request with this
 Idempotency-Key is running or was interrupted: check with GET), 422 (Idempotency-Key reused for other
-data), 500.
+data), 500, 502 (T-Invest failed).
 
 ## MCP
 
@@ -134,10 +143,10 @@ Apps configured with a JSON file usually take something like this; the exact fie
 
 | Access | Tools |
 |---|---|
-| Read only | `list_names`, `list_expenses`, `get_expense`, `list_incomes`, `get_income`, `list_vehicles`, `list_garage_records`, `get_garage_record`, `report_expenses`, `report_incomes`, `report_balance`, `report_vehicles` |
-| Read & add | also `add_expense`, `add_income`, `add_garage_record` |
-| Full access | also `update_expense`, `delete_expense`, `update_income`, `delete_income`, `update_garage_record`, `delete_garage_record`, `add_name`, `update_name` |
+| Read only | `list_names`, `list_expenses`, `get_expense`, `list_incomes`, `get_income`, `list_vehicles`, `list_garage_records`, `get_garage_record`, `report_expenses`, `report_incomes`, `report_balance`, `report_vehicles`, `report_investments` |
+| Read & add | also `add_expense`, `add_income`, `add_garage_record`, `add_investment_money`, `refresh_investments` |
+| Full access | also `update_expense`, `delete_expense`, `update_income`, `delete_income`, `update_garage_record`, `delete_garage_record`, `add_name`, `update_name`, `update_investment_settings` |
 
 An app sees only the tools its key allows. Fields mean the same as above. The `add_…` tools for entries
-require a `requestKey`, which works like `Idempotency-Key`. Tools that change or delete are marked as
+and investment money require a `requestKey`, which works like `Idempotency-Key`. Tools that change or delete are marked as
 destructive, so the app can ask first; give a key full access only if you want that.
