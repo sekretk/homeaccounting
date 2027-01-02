@@ -1,6 +1,6 @@
 # 0009 — Investments page and daily T-Invest update
 
-- **Status:** Accepted
+- **Status:** Accepted; "not in the API / MCP" superseded by [0011](0011-investments-in-api-and-mcp.md)
 - **Date:** 2027-01-02
 - **Related:** [0001](0001-seed-and-import-data.md), [0002](0002-operator-import-api.md), [0005](0005-overview-widgets-and-reports.md)
 

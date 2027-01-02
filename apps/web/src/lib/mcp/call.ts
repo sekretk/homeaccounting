@@ -5,6 +5,10 @@ import * as expense from '@/app/api/v1/expenses/[id]/route';
 import * as expenses from '@/app/api/v1/expenses/route';
 import * as income from '@/app/api/v1/incomes/[id]/route';
 import * as incomes from '@/app/api/v1/incomes/route';
+import * as investmentMonths from '@/app/api/v1/investments/months/route';
+import * as investmentRefresh from '@/app/api/v1/investments/refresh/route';
+import * as investments from '@/app/api/v1/investments/route';
+import * as investmentSettings from '@/app/api/v1/investments/settings/route';
 import * as record from '@/app/api/v1/records/[id]/route';
 import * as balanceReport from '@/app/api/v1/reports/balance/route';
 import * as expenseReport from '@/app/api/v1/reports/expenses/route';
@@ -27,6 +31,10 @@ const ROUTES = {
   '/expenses/:id': expense,
   '/incomes': incomes,
   '/incomes/:id': income,
+  '/investments': investments,
+  '/investments/months': investmentMonths,
+  '/investments/refresh': investmentRefresh,
+  '/investments/settings': investmentSettings,
   '/records/:id': record,
   '/reports/balance': balanceReport,
   '/reports/expenses': expenseReport,

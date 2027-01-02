@@ -92,3 +92,19 @@ export function compare(
     surplus: portfolio - paid + params.taxRefunds - interest + dividends,
   };
 }
+
+/** Ledger rows with the last snapshot of each month and its change against the previous month that has one. */
+export function withMonthEnd<S extends { month: string; surplus: number }>(
+  rows: LedgerRow[],
+  /** oldest first */
+  snapshots: S[],
+) {
+  const monthEnd = new Map(snapshots.map((s) => [s.month, s]));
+  let prev: number | null = null;
+  return rows.map((r) => {
+    const end = monthEnd.get(r.month);
+    const change = end && prev != null ? end.surplus - prev : null;
+    if (end) prev = end.surplus;
+    return { ...r, end, change };
+  });
+}

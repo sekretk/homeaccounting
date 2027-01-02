@@ -11,7 +11,7 @@ import { TOOLS } from '@/lib/mcp/tools';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const INSTRUCTIONS = `Household accounting: expenses, incomes, garage (vehicle service records) and reports.
+const INSTRUCTIONS = `Household accounting: expenses, incomes, garage (vehicle service records), investments and reports.
 - Money is in rubles unless a currency is given. Dates are YYYY-MM-DD.
 - Take totals from the report_* tools; do not add up listed rows yourself.
 - Ask the user before changing or deleting anything and before creating a new name.
@@ -35,8 +35,8 @@ function buildServer(authorization: string, scope: ApiScope) {
           readOnlyHint: t.scope === 'read',
           destructiveHint: !!t.destructive,
           // adds take a requestKey; repeating a change gives the same state
-          idempotentHint: t.name !== 'add_name',
-          openWorldHint: false,
+          idempotentHint: !['add_name', 'refresh_investments'].includes(t.name),
+          openWorldHint: t.name === 'refresh_investments',
         },
       },
       async (args) => {
