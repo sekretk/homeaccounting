@@ -21,6 +21,7 @@
     "format": "prettier --write .",
     "db:seed:dev": "npm run seed:dev -w @homeaccounting/db --",
     "data:convert": "npm run data:convert -w @homeaccounting/db --",
+    "data:convert-investments": "npm run data:convert-investments -w @homeaccounting/db --",
     "dev:prepare": "docker compose up -d --wait postgres && npm run db:generate && npm run db:migrate && npm run db:seed:dev"
   },
   "devDependencies": {

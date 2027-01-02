@@ -38,7 +38,42 @@ await prisma.user.upsert({
   update: {},
 });
 
+/** Made-up investments (ADR 0009); added on its own, so existing dev databases get it too. */
+async function seedInvestments() {
+  if (await prisma.investmentSettings.count()) return;
+  const months = Array.from({ length: 14 }, (_, i) => ({
+    month: new Date(Date.UTC(2025, 10 + i, 1)).toISOString().slice(0, 7),
+    input: 10000 + (i % 3) * 5000,
+    dividends: i % 4 === 3 ? 700 : 0,
+    note: i === 3 ? '5000+5000' : null,
+  }));
+  await prisma.investmentMonth.createMany({ data: months });
+  await prisma.investmentSettings.create({
+    data: { mortgageRate: 9, taxRefunds: 6000 },
+  });
+  const snapshots = [];
+  for (let d = 0; d < 400; d += 3) {
+    const takenAt = new Date(Date.UTC(2025, 10, 20 + d, 18));
+    const key = takenAt.toISOString().slice(0, 7);
+    let paid = 0,
+      interest = 0,
+      dividends = 0;
+    for (const m of months.filter((m) => m.month <= key)) {
+      paid += m.input;
+      interest += (paid * 9) / 1200;
+      dividends += m.dividends;
+    }
+    const portfolio = Math.round(
+      paid * (0.97 + d * 0.0003 + 0.04 * Math.sin(d / 25)),
+    );
+    const surplus = portfolio - paid + 6000 - interest + dividends;
+    snapshots.push({ takenAt, portfolio, surplus: surplus.toFixed(2) });
+  }
+  await prisma.investmentSnapshot.createMany({ data: snapshots });
+}
+
 if (reset) {
+  await prisma.$executeRaw`TRUNCATE investment_months, investment_snapshots, investment_settings RESTART IDENTITY`;
   await prisma.$executeRaw`TRUNCATE import_rows, import_mappings, expense_tags, expenses, incomes, vehicle_incidents, vehicles RESTART IDENTITY`;
   console.log('reset: transactions and import data removed');
 } else if (
@@ -48,10 +83,12 @@ if (reset) {
   console.log(
     'dev seed: data already present — skipping (use --reset to reload). Login: admin / admin',
   );
+  await seedInvestments();
   await prisma.$disconnect();
   process.exit(0);
 }
 
+await seedInvestments();
 const json = JSON.parse(
   await readFile(resolve(import.meta.dirname, '../seed/dev.json'), 'utf8'),
 );

@@ -24,3 +24,13 @@ migrations:
   resources:
     requests: { cpu: 20m, memory: 64Mi }
     limits: { memory: 256Mi }
+
+# Daily T-Invest update (decision 0009). Secret: created with scripts/tinvest-key.mjs, not by this chart.
+investments:
+  enabled: true
+  secret: homeaccounting-tinvest
+  schedule: "0 21 * * *"
+  timeZone: Europe/Moscow
+  resources:
+    requests: { cpu: 10m, memory: 48Mi }
+    limits: { memory: 128Mi }

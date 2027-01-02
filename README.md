@@ -68,6 +68,21 @@ Passwords (scrypt-hashed, min 10 chars, 5 failed attempts → 15 min lockout):
 
 Scripts and shortcuts can use `/api/v1` with a personal key from **Account → API keys**: see [docs/api.md](docs/api.md).
 
+## Investments
+
+`/investments` answers one question: was investing in the ИИС better than prepaying the mortgage?
+A CronJob updates it daily at 21:00 Moscow time from the T-Invest API
+([decision 0009](.agents/decisions/0009-investments.md)).
+
+```bash
+node scripts/tinvest-key.mjs              # set or replace the read-only T-Invest token (your own terminal)
+
+npm run data:convert-investments -- <folder>     # history CSVs → data/investments.sql (git-ignored)
+scripts/prod-import.sh data/investments.sql      # never overwrites existing rows
+```
+
+T-Bank drops tokens that go unused for about three months; the page shows when an update fails.
+
 ## Release
 
 Every merge to `main` runs **Release**: build `linux/amd64` image → push to GHCR → `helm upgrade --atomic`.
