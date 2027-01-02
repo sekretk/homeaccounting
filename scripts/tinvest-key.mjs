@@ -147,9 +147,13 @@ accounts.forEach((a, i) =>
   ),
 );
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const choice = Number(await rl.question('Number of the ИИС account: '));
+const choice = (
+  await rl.question('ИИС account: its number in the list, or the account ID: ')
+).trim();
 rl.close();
-const account = Number.isInteger(choice) ? accounts[choice - 1] : undefined;
+const account =
+  accounts.find((a) => String(a.id) === choice) ??
+  (/^\d{1,2}$/.test(choice) ? accounts[Number(choice) - 1] : undefined);
 if (!account) fail('No such account. Nothing was changed.');
 
 // server-side apply: no copy of the values in the last-applied annotation
